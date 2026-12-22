@@ -114,12 +114,13 @@ export default function Promotions() {
     <div className="promotionsPage">
       <header className="header">
         <div className="venueName">The Jazz Room</div>
-        <nav className="nav">
-          <Link to="/dashboard" className={location.pathname === '/dashboard' ? 'active' : ''}>Dashboard</Link>
-          <Link to="/promotions" className={location.pathname === '/promotions' ? 'active' : ''}>Promotions</Link>
-          <Link to="/toolkit" className={location.pathname.startsWith('/toolkit') ? 'active' : ''}>Toolkit</Link>
-          <Link to="/profile" className={location.pathname === '/profile' ? 'active' : ''}>Profile</Link>
-        </nav>
+       <nav className="nav">
+  <Link to="/dashboard" className={location.pathname === '/dashboard' ? 'active' : ''}>Dashboard</Link>
+  <Link to="/promotions" className={location.pathname === '/promotions' ? 'active' : ''}>Promotions</Link>
+  <Link to="/toolkit" className={location.pathname.startsWith('/toolkit') ? 'active' : ''}>Toolkit</Link>
+  <Link to="/analytics" className={location.pathname === '/analytics' ? 'active' : ''}>Analytics</Link>
+  <Link to="/profile" className={location.pathname === '/profile' ? 'active' : ''}>Profile</Link>
+</nav>
       </header>
 
       <div className="content">
@@ -278,62 +279,57 @@ export default function Promotions() {
                     </div>
                   </div>
 
-                  {expanded === promo.id && (
-                    <div className="expandedSection">
-                      <div className="infoBox blue">
-                        <strong>PROMOTION DESCRIPTION</strong>
-                        <p>{promo.detail}</p>
-                      </div>
-                      <div className="infoBox green">
-                        <strong>WHAT YOU NEED TO DO</strong>
-                        <p>Activate the promotion and scan customer QR codes to unlock the offer.</p>
-                      </div>
-                      <div className="infoBox blue">
-                        <strong>SCHEDULE & TIMING</strong>
-                        <div style={{ marginTop: '10px' }}>
-                          <p style={{ margin: '0 0 6px', fontSize: '13px' }}>Launch Duration</p>
-                          <div className="chipGroup">
-                            {['1hr', '2hr', '3hr', '4hr', '24hr'].map((time) => (
-                              <button key={time} onClick={(e) => e.stopPropagation()} className="smallChip">{time}</button>
-                            ))}
-                          </div>
-                        </div>
-                        <div style={{ marginTop: '14px' }}>
-                          <p style={{ margin: '0 0 6px', fontSize: '13px' }}>Active Days</p>
-                          <div className="chipGroup">
-                            {['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((day) => (
-                              <button key={day} onClick={(e) => e.stopPropagation()} className="smallChip">{day}</button>
-                            ))}
-                          </div>
-                        </div>
-                      </div>
-                      <div className="infoBox purple">
-                        <strong>DISCOUNT</strong>
-                        <div style={{ marginTop: '10px' }}>
-                          <label style={{ fontSize: '13px', display: 'block', marginBottom: '6px' }}>Discount Percentage</label>
-                          <input type="range" min="0" max="50" defaultValue="15" onClick={(e) => e.stopPropagation()} style={{ width: '100%' }} />
-                          <span style={{ fontSize: '13px', color: '#ddd6fe' }}>15%</span>
-                        </div>
-                        <div style={{ marginTop: '12px' }}>
-                          <label style={{ fontSize: '13px', display: 'block', marginBottom: '6px' }}>Or Custom Offer</label>
-                          <input
-                            type="text"
-                            placeholder="e.g. Free dessert with any main"
-                            onClick={(e) => e.stopPropagation()}
-                            style={{
-                              width: '100%',
-                              padding: '8px',
-                              borderRadius: '6px',
-                              border: '1px solid #7c3aed',
-                              background: '#1e1b4b',
-                              color: 'white',
-                              fontSize: '14px',
-                            }}
-                          />
-                        </div>
-                      </div>
-                    </div>
-                  )}
+                 {expanded === promo.id && (
+  <div className="expandedSection">
+    <div className="infoBox">
+      <strong>WHAT IT IS</strong>
+      <p>{promo.detail}</p>
+    </div>
+    <div className="infoBox">
+      <strong>WHAT YOU DO</strong>
+      <p>Activate it and scan customer QR codes to unlock the offer.</p>
+    </div>
+    <div className="infoBox">
+      <strong>TIMING</strong>
+      <div style={{ marginTop: '8px' }}>
+        <div className="chipGroup">
+          {['1hr', '2hr', '3hr', '4hr', '24hr'].map((time) => (
+            <button key={time} onClick={(e) => e.stopPropagation()} className="smallChip">{time}</button>
+          ))}
+        </div>
+      </div>
+      <div style={{ marginTop: '10px' }}>
+        <div className="chipGroup">
+          {['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((day) => (
+            <button key={day} onClick={(e) => e.stopPropagation()} className="smallChip">{day}</button>
+          ))}
+        </div>
+      </div>
+    </div>
+    <div className="infoBox">
+      <strong>DISCOUNT</strong>
+      <div style={{ marginTop: '8px' }}>
+        <input type="range" min="0" max="50" defaultValue="15" onClick={(e) => e.stopPropagation()} style={{ width: '100%' }} />
+        <div style={{ fontSize: '13px', color: '#c4b5fd', marginTop: '4px' }}>15%</div>
+      </div>
+      <input
+        type="text"
+        placeholder="Or type a custom offer"
+        onClick={(e) => e.stopPropagation()}
+        style={{
+          width: '100%',
+          marginTop: '8px',
+          padding: '8px',
+          borderRadius: '6px',
+          border: '1px solid #374151',
+          background: '#111827',
+          color: 'white',
+          fontSize: '14px',
+        }}
+      />
+    </div>
+  </div>
+)}
                 </div>
               ))}
             </div>

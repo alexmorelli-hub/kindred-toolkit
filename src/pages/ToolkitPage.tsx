@@ -55,11 +55,12 @@ const ToolkitPage: React.FC = () => {
       <header className={styles.header}>
         <div className={styles.venueName}>The Jazz Room</div>
         <nav className={styles.nav}>
-          <Link to="/dashboard" className={location.pathname === '/dashboard' ? styles.active : ''}>Dashboard</Link>
-          <Link to="/promotions" className={location.pathname === '/promotions' ? styles.active : ''}>Promotions</Link>
-          <Link to="/toolkit" className={location.pathname.startsWith('/toolkit') ? styles.active : ''}>Toolkit</Link>
-          <Link to="/profile" className={location.pathname === '/profile' ? styles.active : ''}>Profile</Link>
-        </nav>
+  <Link to="/dashboard" className={location.pathname === '/dashboard' ? styles.active : ''}>Dashboard</Link>
+  <Link to="/promotions" className={location.pathname === '/promotions' ? styles.active : ''}>Promotions</Link>
+  <Link to="/toolkit" className={location.pathname.startsWith('/toolkit') ? styles.active : ''}>Toolkit</Link>
+  <Link to="/analytics" className={location.pathname === '/analytics' ? styles.active : ''}>Analytics</Link>
+  <Link to="/profile" className={location.pathname === '/profile' ? styles.active : ''}>Profile</Link>
+</nav>
       </header>
 
       <main className={styles.main}>

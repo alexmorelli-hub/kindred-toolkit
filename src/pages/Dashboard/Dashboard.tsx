@@ -1,7 +1,15 @@
+import { useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 
 export default function Dashboard() {
   const location = useLocation();
+  const [showActivePromos, setShowActivePromos] = useState(true);
+
+  const activePromos = [
+    { id: '1', emoji: '🍹', title: 'Happy Hour NOW', detail: '2-for-1 drinks until closing', couples: 127, color: '#14b8a6' },
+    { id: '2', emoji: '🎤', title: 'Live Music Tonight', detail: 'Special performance at 8PM - no cover charge', couples: 89, color: '#f97316' },
+    { id: '3', emoji: '❤️', title: 'Date Night Special', detail: '20% off total bill for couples', couples: 156, color: '#ec4899' },
+  ];
 
   return (
     <div style={{ background: '#09090b', color: 'white', minHeight: '100vh' }}>
@@ -24,7 +32,7 @@ export default function Dashboard() {
       </header>
 
       <div style={{ padding: '24px' }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '24px' }}>
           <div>
             <h1 style={{ margin: 0 }}>The Jazz Room</h1>
             <p style={{ color: '#a1a1aa', margin: '4px 0 0' }}>Music Venue • 123 Main St, Downtown</p>
@@ -35,9 +43,55 @@ export default function Dashboard() {
           </div>
         </div>
 
-        <div style={{ background: 'linear-gradient(to right, #581c87, #7e22ce)', padding: '16px', borderRadius: '12px', margin: '24px 0' }}>
-          <h2 style={{ margin: 0 }}>Active Promotions <span style={{ background: '#22c55e', color: 'black', fontSize: '12px', padding: '2px 8px', borderRadius: '999px', marginLeft: '8px' }}>3</span></h2>
-          <p style={{ margin: '4px 0 0', color: '#e9d5ff' }}>3 promotions running</p>
+        <div style={{
+          background: 'linear-gradient(135deg, #581c87, #7e22ce)',
+          borderRadius: '16px',
+          padding: '16px',
+          marginBottom: '24px',
+        }}>
+          <div
+            onClick={() => setShowActivePromos(!showActivePromos)}
+            style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', cursor: 'pointer' }}
+          >
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <span style={{ fontWeight: 600 }}>Active Promotions</span>
+              <span style={{ background: '#22c55e', color: 'black', fontSize: '12px', padding: '2px 8px', borderRadius: '999px', fontWeight: 600 }}>
+                {activePromos.length}
+              </span>
+            </div>
+            <span style={{ fontSize: '18px' }}>{showActivePromos ? '▲' : '▼'}</span>
+          </div>
+
+          {showActivePromos && (
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px', marginTop: '16px' }}>
+              {activePromos.map((p) => (
+                <div key={p.id} style={{
+                  background: p.color,
+                  borderRadius: '12px',
+                  padding: '14px',
+                  color: 'white',
+                }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
+                    <span style={{ fontSize: '20px' }}>{p.emoji}</span>
+                    <span style={{ background: 'rgba(255,255,255,0.3)', borderRadius: '999px', width: '20px', height: '20px', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '12px' }}>✓</span>
+                  </div>
+                  <div style={{ fontWeight: 600, marginBottom: '4px' }}>{p.title}</div>
+                  <div style={{ fontSize: '13px', opacity: 0.9, marginBottom: '12px' }}>{p.detail}</div>
+                  <button style={{
+                    background: 'rgba(0,0,0,0.25)',
+                    border: 'none',
+                    color: 'white',
+                    padding: '6px 12px',
+                    borderRadius: '6px',
+                    fontSize: '13px',
+                    cursor: 'pointer',
+                  }}>
+                    Notify {p.couples} couples
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
 
         <h3 style={{ color: '#a1a1aa' }}>TODAY ★ 4.8</h3>
