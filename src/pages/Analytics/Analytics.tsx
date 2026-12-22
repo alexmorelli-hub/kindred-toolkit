@@ -25,6 +25,29 @@ const promotions = [
   { id: 'free', name: 'Free Entry', lift: 0.08, color: '#3b82f6', emoji: '🎟️' },
 ];
 
+const topPromosByRange: Record<string, { name: string; revenue: number; color: string }[]> = {
+  'Past 7 Days': [
+    { name: 'Happy Hour', revenue: 1240, color: '#22c55e' },
+    { name: 'Date Night', revenue: 980, color: '#a855f7' },
+    { name: 'Quiz Night', revenue: 640, color: '#f59e0b' },
+  ],
+  '1 Month': [
+    { name: 'Happy Hour', revenue: 4850, color: '#22c55e' },
+    { name: 'Date Night', revenue: 3920, color: '#a855f7' },
+    { name: 'Wine Wednesday', revenue: 2140, color: '#ec4899' },
+  ],
+  '6 Months': [
+    { name: 'Happy Hour', revenue: 28600, color: '#22c55e' },
+    { name: 'Date Night', revenue: 22400, color: '#a855f7' },
+    { name: 'Live Music', revenue: 15800, color: '#3b82f6' },
+  ],
+  'Annual': [
+    { name: 'Happy Hour', revenue: 54200, color: '#22c55e' },
+    { name: 'Date Night', revenue: 41800, color: '#a855f7' },
+    { name: 'Special Events', revenue: 29600, color: '#f59e0b' },
+  ],
+};
+
 const Analytics: React.FC = () => {
   const location = useLocation();
   const [range, setRange] = useState('Today');
@@ -56,8 +79,7 @@ const Analytics: React.FC = () => {
   const totalProjected = baseline.reduce((sum, _, i) => sum + getValue(i), 0);
 
   const downloadReport = () => {
-    const text = `Analytics Report – ${range}
-Total: $${totalProjected}`;
+    const text = `Analytics Report – ${range}\nTotal: $${totalProjected}`;
     const blob = new Blob([text], { type: 'text/plain' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
@@ -74,7 +96,6 @@ Total: $${totalProjected}`;
     const pastNet = Math.round(pastGross * 0.82);
     const qr = Math.round(currentGross / 28);
     const promoCost = Math.round(currentGross * 0.08);
-
     const grossChange = ((currentGross - pastGross) / pastGross) * 100;
     const netChange = ((currentNet - pastNet) / pastNet) * 100;
 
@@ -86,7 +107,6 @@ Total: $${totalProjected}`;
       { label: 'QR Code Redemptions', value: qr, color: '#3b82f6', isCount: true },
       { label: 'Promotional Cost', value: promoCost, color: '#f97316' },
     ];
-
     const max = Math.max(...items.map(item => item.value));
 
     return (
@@ -110,12 +130,7 @@ Total: $${totalProjected}`;
                 </span>
               </div>
               <div style={{ height: '8px', background: '#1f2937', borderRadius: '4px', overflow: 'hidden' }}>
-                <div style={{
-                  width: `${(item.value / max) * 100}%`,
-                  height: '100%',
-                  background: item.color,
-                  borderRadius: '4px',
-                }} />
+                <div style={{ width: `${(item.value / max) * 100}%`, height: '100%', background: item.color, borderRadius: '4px' }} />
               </div>
             </div>
           ))}
@@ -152,23 +167,31 @@ Total: $${totalProjected}`;
           ))}
         </div>
 
-        {!isInteractive && (
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px', marginBottom: '16px' }}>
+        {range !== 'Future' && (
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '12px', marginBottom: '16px' }}>
             <div style={{ background: '#1f2937', borderRadius: '12px', padding: '12px' }}>
               <div style={{ fontSize: '12px', color: '#9ca3af' }}>QR Redemptions</div>
-              <div style={{ fontSize: '22px', fontWeight: 600 }}>342 <span style={{ fontSize: '14px', color: '#22c55e' }}>+23%</span></div>
+              <div style={{ fontSize: '20px', fontWeight: 600 }}>342 <span style={{ fontSize: '13px', color: '#22c55e' }}>+23%</span></div>
             </div>
             <div style={{ background: '#1f2937', borderRadius: '12px', padding: '12px' }}>
               <div style={{ fontSize: '12px', color: '#9ca3af' }}>Revenue (Gross)</div>
-              <div style={{ fontSize: '22px', fontWeight: 600, color: '#4ade80' }}>${totalProjected.toLocaleString()}</div>
+              <div style={{ fontSize: '20px', fontWeight: 600, color: '#4ade80' }}>${totalProjected.toLocaleString()}</div>
             </div>
             <div style={{ background: '#1f2937', borderRadius: '12px', padding: '12px' }}>
               <div style={{ fontSize: '12px', color: '#9ca3af' }}>Revenue (Net)</div>
-              <div style={{ fontSize: '22px', fontWeight: 600, color: '#4ade80' }}>${Math.round(totalProjected * 0.9).toLocaleString()}</div>
+              <div style={{ fontSize: '20px', fontWeight: 600, color: '#4ade80' }}>${Math.round(totalProjected * 0.82).toLocaleString()}</div>
             </div>
             <div style={{ background: '#1f2937', borderRadius: '12px', padding: '12px' }}>
               <div style={{ fontSize: '12px', color: '#9ca3af' }}>Average Spend</div>
-              <div style={{ fontSize: '22px', fontWeight: 600, color: '#fb923c' }}>$32</div>
+              <div style={{ fontSize: '20px', fontWeight: 600, color: '#fb923c' }}>$32</div>
+            </div>
+            <div style={{ background: '#1f2937', borderRadius: '12px', padding: '12px' }}>
+              <div style={{ fontSize: '12px', color: '#9ca3af' }}>Past Revenue (Gross)</div>
+              <div style={{ fontSize: '20px', fontWeight: 600 }}>${Math.round(totalProjected * 0.88).toLocaleString()}</div>
+            </div>
+            <div style={{ background: '#1f2937', borderRadius: '12px', padding: '12px' }}>
+              <div style={{ fontSize: '12px', color: '#9ca3af' }}>Past Revenue (Net)</div>
+              <div style={{ fontSize: '20px', fontWeight: 600 }}>${Math.round(totalProjected * 0.72).toLocaleString()}</div>
             </div>
           </div>
         )}
@@ -176,15 +199,9 @@ Total: $${totalProjected}`;
         <section className="chartSection">
           <div className="chartHeader">
             <h2>
-              {range === 'Future'
-                ? 'Next Week Traffic Projection & Scheduling'
-                : range === 'Today'
-                ? 'Hourly Traffic & Promotion Planning'
-                : 'Performance Overview'}
+              {range === 'Future' ? 'Next Week Traffic Projection & Scheduling' : range === 'Today' ? 'Hourly Traffic & Promotion Planning' : 'Performance Overview'}
             </h2>
-            <span className="realtimeBadge">
-              {range === 'Future' ? 'LIVE SIMULATION' : range === 'Today' ? 'REAL-TIME' : range}
-            </span>
+            <span className="realtimeBadge">{range === 'Future' ? 'LIVE SIMULATION' : range === 'Today' ? 'REAL-TIME' : range}</span>
           </div>
           <p className="chartSubtitle">
             {isInteractive
@@ -197,13 +214,7 @@ Total: $${totalProjected}`;
           <div className="chartArea">
             <div className="hourLabels">
               {labels.map((l, i) => (
-                <button
-                  key={l}
-                  className={`hourBtn ${selectedIndex === i ? 'selected' : ''}`}
-                  onClick={() => setSelectedIndex(i)}
-                >
-                  {l}
-                </button>
+                <button key={l} className={`hourBtn ${selectedIndex === i ? 'selected' : ''}`} onClick={() => setSelectedIndex(i)}>{l}</button>
               ))}
             </div>
             <div className="bars">
@@ -211,11 +222,7 @@ Total: $${totalProjected}`;
                 const max = Math.max(...baseline) * 1.4;
                 const height = (getValue(i) / max) * 100;
                 return (
-                  <div
-                    key={i}
-                    className={`barGroup ${selectedIndex === i ? 'selectedBar' : ''}`}
-                    onClick={() => setSelectedIndex(i)}
-                  >
+                  <div key={i} className={`barGroup ${selectedIndex === i ? 'selectedBar' : ''}`} onClick={() => setSelectedIndex(i)}>
                     <div className="bar projected" style={{ height: `${height}%` }} />
                   </div>
                 );
@@ -230,26 +237,18 @@ Total: $${totalProjected}`;
                 <button className="closeBtn" onClick={() => setSelectedIndex(null)}>✕ Close</button>
               </div>
               <p className="panelSub">
-                Selected: {labels[selectedIndex]} ·{' '}
-                {periodPromos[`${range}-${selectedIndex}`]
-                  ? `Active: ${promotions.find(p => p.id === periodPromos[`${range}-${selectedIndex}`])?.name}`
-                  : 'No promotion selected'}
+                Selected: {labels[selectedIndex]} · {periodPromos[`${range}-${selectedIndex}`] ? `Active: ${promotions.find(p => p.id === periodPromos[`${range}-${selectedIndex}`])?.name}` : 'No promotion selected'}
               </p>
               <div className="promoGrid">
                 {promotions.map((p) => (
                   <button
                     key={p.id}
                     className={`pastPromo ${periodPromos[`${range}-${selectedIndex}`] === p.id ? 'active' : ''}`}
-                    style={{
-                      background: periodPromos[`${range}-${selectedIndex}`] === p.id ? p.color : '#1f2937',
-                      borderColor: p.color,
-                    }}
+                    style={{ background: periodPromos[`${range}-${selectedIndex}`] === p.id ? p.color : '#1f2937', borderColor: p.color }}
                     onClick={() => setPromoForPeriod(p.id)}
                   >
                     {p.emoji} {p.name}
-                    <span style={{ display: 'block', fontSize: '12px', marginTop: '4px', opacity: 0.9 }}>
-                      {p.lift >= 0 ? '+' : ''}{(p.lift * 100).toFixed(0)}%
-                    </span>
+                    <span style={{ display: 'block', fontSize: '12px', marginTop: '4px', opacity: 0.9 }}>{(p.lift * 100).toFixed(0)}%</span>
                   </button>
                 ))}
               </div>
@@ -259,24 +258,52 @@ Total: $${totalProjected}`;
           {selectedIndex !== null && !isInteractive && renderPastBreakdown(selectedIndex)}
         </section>
 
+        {!isInteractive && topPromosByRange[range] && (
+          <section className="chartSection">
+            <h2 style={{ margin: '0 0 16px', fontSize: '16px' }}>Top Performing Promotions – {range}</h2>
+            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '16px' }}>
+              <svg width="180" height="180" viewBox="0 0 180 180">
+                {(() => {
+                  const data = topPromosByRange[range];
+                  const total = data.reduce((s, d) => s + d.revenue, 0);
+                  let angle = -Math.PI / 2;
+                  return data.map((d) => {
+                    const slice = (d.revenue / total) * 2 * Math.PI;
+                    const start = angle;
+                    const end = angle + slice;
+                    angle = end;
+                    const x1 = 90 + 70 * Math.cos(start);
+                    const y1 = 90 + 70 * Math.sin(start);
+                    const x2 = 90 + 70 * Math.cos(end);
+                    const y2 = 90 + 70 * Math.sin(end);
+                    const large = slice > Math.PI ? 1 : 0;
+                    return <path key={d.name} d={`M 90 90 L ${x1} ${y1} A 70 70 0 ${large} 1 ${x2} ${y2} Z`} fill={d.color} />;
+                  });
+                })()}
+              </svg>
+              <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: '12px', fontSize: '13px' }}>
+                {topPromosByRange[range].map((p) => {
+                  const total = topPromosByRange[range].reduce((s, d) => s + d.revenue, 0);
+                  const pct = Math.round((p.revenue / total) * 100);
+                  return (
+                    <div key={p.name} style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                      <div style={{ width: 10, height: 10, borderRadius: 2, background: p.color }} />
+                      <span>{p.name} {pct}%</span>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          </section>
+        )}
+
         <section className="chartSection reportSection">
-          <div className="chartHeader">
-            <h2>Build Report</h2>
-          </div>
+          <div className="chartHeader"><h2>Build Report</h2></div>
           <p className="chartSubtitle">Generate a summary for your management team</p>
           <div className="reportOptions">
-            <div className="reportOption">
-              <div className="reportLabel">Report Period</div>
-              <div className="reportValue">{range}</div>
-            </div>
-            <div className="reportOption">
-              <div className="reportLabel">Report Type</div>
-              <div className="reportValue">Performance Summary</div>
-            </div>
-            <div className="reportOption">
-              <div className="reportLabel">Format</div>
-              <div className="reportValue">Text + CSV</div>
-            </div>
+            <div className="reportOption"><div className="reportLabel">Report Period</div><div className="reportValue">{range}</div></div>
+            <div className="reportOption"><div className="reportLabel">Report Type</div><div className="reportValue">Performance Summary</div></div>
+            <div className="reportOption"><div className="reportLabel">Format</div><div className="reportValue">Text + CSV</div></div>
           </div>
           <button className="generateBtn" onClick={downloadReport}>Generate Report</button>
           <p className="reportNote">Reports are ready to share with your management team</p>

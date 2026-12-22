@@ -1,63 +1,48 @@
 import React from 'react';
 
-interface Slice {
-  label: string;
-  value: number;
-  color: string;
-}
+type Props = {
+  data: { name: string; revenue: number; color: string }[];
+};
 
-interface Props {
-  data: Slice[];
-  title?: string;
-}
+const PieChart3D: React.FC<Props> = ({ data }) => {
+  const total = data.reduce((sum, d) => sum + d.revenue, 0);
+  const size = 180;
+  const center = size / 2;
+  const radius = 70;
 
-const PieChart3D: React.FC<Props> = ({ data, title }) => {
-  const total = data.reduce((sum, s) => sum + s.value, 0) || 1;
-  let cumulative = 0;
+  let currentAngle = -Math.PI / 2;
 
-  const slices = data.map((slice) => {
-    const start = cumulative;
-    const percent = slice.value / total;
-    cumulative += percent;
-    return { ...slice, start, percent };
+  const slices = data.map((d) => {
+    const angle = (d.revenue / total) * 2 * Math.PI;
+    const start = currentAngle;
+    const end = currentAngle + angle;
+    currentAngle = end;
+
+    const x1 = center + radius * Math.cos(start);
+    const y1 = center + radius * Math.sin(start);
+    const x2 = center + radius * Math.cos(end);
+    const y2 = center + radius * Math.sin(end);
+    const large = angle > Math.PI ? 1 : 0;
+
+    return {
+      ...d,
+      path: `M ${center} ${center} L ${x1} ${y1} A ${radius} ${radius} 0 ${large} 1 ${x2} ${y2} Z`,
+      percent: Math.round((d.revenue / total) * 100),
+    };
   });
 
   return (
-    <div style={{ textAlign: 'center', margin: '24px 0' }}>
-      {title && <h3 style={{ margin: '0 0 20px', fontSize: '18px' }}>{title}</h3>}
-
-      <div style={{ position: 'relative', width: '200px', height: '200px', margin: '0 auto' }}>
-        <svg width="200" height="200" viewBox="0 0 200 200">
-          {slices.map((slice, i) => {
-            const startAngle = slice.start * 360 - 90;
-            const endAngle = (slice.start + slice.percent) * 360 - 90;
-            const largeArc = slice.percent > 0.5 ? 1 : 0;
-
-            const startX = 100 + 90 * Math.cos((Math.PI * startAngle) / 180);
-            const startY = 100 + 90 * Math.sin((Math.PI * startAngle) / 180);
-            const endX = 100 + 90 * Math.cos((Math.PI * endAngle) / 180);
-            const endY = 100 + 90 * Math.sin((Math.PI * endAngle) / 180);
-
-            const path = `M 100 100 L ${startX} ${startY} A 90 90 0 ${largeArc} 1 ${endX} ${endY} Z`;
-
-            return (
-              <path
-                key={i}
-                d={path}
-                fill={slice.color}
-                stroke="#0f172a"
-                strokeWidth="2"
-              />
-            );
-          })}
-        </svg>
-      </div>
-
-      <div style={{ marginTop: '16px', display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: '16px' }}>
-        {data.map((slice) => (
-          <div key={slice.label} style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '13px' }}>
-            <div style={{ width: 12, height: 12, borderRadius: 2, background: slice.color }} />
-            <span>{slice.label} {Math.round((slice.value / total) * 100)}%</span>
+    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '16px' }}>
+      <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`}>
+        {slices.map((s) => (
+          <path key={s.name} d={s.path} fill={s.color} />
+        ))}
+      </svg>
+      <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: '12px', fontSize: '13px' }}>
+        {slices.map((s) => (
+          <div key={s.name} style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+            <div style={{ width: 10, height: 10, borderRadius: 2, background: s.color }} />
+            <span>{s.name} {s.percent}%</span>
           </div>
         ))}
       </div>
