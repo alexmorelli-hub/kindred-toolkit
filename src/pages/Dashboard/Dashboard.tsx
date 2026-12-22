@@ -44,8 +44,8 @@ export default function Dashboard() {
         </div>
 
         <div style={{
-          background: 'linear-gradient(135deg, #581c87, #7e22ce)',
-          borderRadius: '16px',
+          background: 'linear-gradient(135deg, #14532d, #166534)',
+          borderRadius: '12px',
           padding: '16px',
           marginBottom: '24px',
         }}>
@@ -54,12 +54,12 @@ export default function Dashboard() {
             style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', cursor: 'pointer' }}
           >
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-              <span style={{ fontWeight: 600 }}>Active Promotions</span>
+              <span style={{ fontWeight: 600, fontSize: '16px' }}>Active Promotions</span>
               <span style={{ background: '#22c55e', color: 'black', fontSize: '12px', padding: '2px 8px', borderRadius: '999px', fontWeight: 600 }}>
                 {activePromos.length}
               </span>
             </div>
-            <span style={{ fontSize: '18px' }}>{showActivePromos ? '▲' : '▼'}</span>
+            <span style={{ fontSize: '16px' }}>{showActivePromos ? '▲' : '▼'}</span>
           </div>
 
           {showActivePromos && (
@@ -67,15 +67,14 @@ export default function Dashboard() {
               {activePromos.map((p) => (
                 <div key={p.id} style={{
                   background: p.color,
-                  borderRadius: '12px',
+                  borderRadius: '10px',
                   padding: '14px',
                   color: 'white',
                 }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
-                    <span style={{ fontSize: '20px' }}>{p.emoji}</span>
-                    <span style={{ background: 'rgba(255,255,255,0.3)', borderRadius: '999px', width: '20px', height: '20px', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '12px' }}>✓</span>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '6px' }}>
+                    <span style={{ fontSize: '18px' }}>{p.emoji}</span>
+                    <span style={{ fontWeight: 600 }}>{p.title}</span>
                   </div>
-                  <div style={{ fontWeight: 600, marginBottom: '4px' }}>{p.title}</div>
                   <div style={{ fontSize: '13px', opacity: 0.9, marginBottom: '12px' }}>{p.detail}</div>
                   <button style={{
                     background: 'rgba(0,0,0,0.25)',
@@ -85,6 +84,7 @@ export default function Dashboard() {
                     borderRadius: '6px',
                     fontSize: '13px',
                     cursor: 'pointer',
+                    fontWeight: 500,
                   }}>
                     Notify {p.couples} couples
                   </button>
@@ -94,33 +94,65 @@ export default function Dashboard() {
           )}
         </div>
 
-        <h3 style={{ color: '#a1a1aa' }}>TODAY ★ 4.8</h3>
+        <h3 style={{ color: '#a1a1aa', marginBottom: '12px' }}>TODAY ★ 4.8</h3>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '12px', marginBottom: '32px' }}>
-          <div style={{ background: '#18181b', padding: '16px', borderRadius: '12px' }}><div style={{ color: '#a1a1aa', fontSize: '12px' }}>QR Redemptions</div><div style={{ fontSize: '24px', color: '#4ade80' }}>12</div></div>
-          <div style={{ background: '#18181b', padding: '16px', borderRadius: '12px' }}><div style={{ color: '#a1a1aa', fontSize: '12px' }}>Revenue (Gross)</div><div style={{ fontSize: '24px', color: '#4ade80' }}>$380</div></div>
-          <div style={{ background: '#18181b', padding: '16px', borderRadius: '12px' }}><div style={{ color: '#a1a1aa', fontSize: '12px' }}>Revenue (Net)</div><div style={{ fontSize: '24px', color: '#4ade80' }}>$342</div></div>
-          <div style={{ background: '#18181b', padding: '16px', borderRadius: '12px' }}><div style={{ color: '#a1a1aa', fontSize: '12px' }}>Avg Spend</div><div style={{ fontSize: '24px', color: '#4ade80' }}>$32</div></div>
+          <div style={{ background: '#18181b', border: '1px solid #27272a', padding: '16px', borderRadius: '12px' }}>
+            <div style={{ color: '#a1a1aa', fontSize: '12px', marginBottom: '4px' }}>QR Redemptions</div>
+            <div style={{ fontSize: '24px', fontWeight: 600 }}>12</div>
+          </div>
+          <div style={{ background: '#18181b', border: '1px solid #27272a', padding: '16px', borderRadius: '12px' }}>
+            <div style={{ color: '#a1a1aa', fontSize: '12px', marginBottom: '4px' }}>Revenue (Gross)</div>
+            <div style={{ fontSize: '24px', fontWeight: 600, color: '#4ade80' }}>$380</div>
+          </div>
+          <div style={{ background: '#18181b', border: '1px solid #27272a', padding: '16px', borderRadius: '12px' }}>
+            <div style={{ color: '#a1a1aa', fontSize: '12px', marginBottom: '4px' }}>Revenue (Net)</div>
+            <div style={{ fontSize: '24px', fontWeight: 600, color: '#4ade80' }}>$342</div>
+          </div>
+          <div style={{ background: '#18181b', border: '1px solid #27272a', padding: '16px', borderRadius: '12px' }}>
+            <div style={{ color: '#a1a1aa', fontSize: '12px', marginBottom: '4px' }}>Avg Spend</div>
+            <div style={{ fontSize: '24px', fontWeight: 600, color: '#60a5fa' }}>$32</div>
+          </div>
         </div>
 
-        <h3 style={{ color: '#a1a1aa' }}>LAST WEEK ★ 4.8</h3>
+        <h3 style={{ color: '#a1a1aa', marginBottom: '12px' }}>LAST WEEK ★ 4.8</h3>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '12px', marginBottom: '32px' }}>
-          <div style={{ background: '#18181b', padding: '16px', borderRadius: '12px' }}><div style={{ color: '#a1a1aa', fontSize: '12px' }}>QR Redemptions</div><div style={{ fontSize: '24px', color: '#4ade80' }}>12</div></div>
-          <div style={{ background: '#18181b', padding: '16px', borderRadius: '12px' }}><div style={{ color: '#a1a1aa', fontSize: '12px' }}>Revenue (Gross)</div><div style={{ fontSize: '24px', color: '#4ade80' }}>$380</div></div>
-          <div style={{ background: '#18181b', padding: '16px', borderRadius: '12px' }}><div style={{ color: '#a1a1aa', fontSize: '12px' }}>Revenue (Net)</div><div style={{ fontSize: '24px', color: '#4ade80' }}>$342</div></div>
-          <div style={{ background: '#18181b', padding: '16px', borderRadius: '12px' }}><div style={{ color: '#a1a1aa', fontSize: '12px' }}>Avg Spend</div><div style={{ fontSize: '24px', color: '#4ade80' }}>$32</div></div>
+          <div style={{ background: '#18181b', border: '1px solid #27272a', padding: '16px', borderRadius: '12px' }}>
+            <div style={{ color: '#a1a1aa', fontSize: '12px', marginBottom: '4px' }}>QR Redemptions</div>
+            <div style={{ fontSize: '24px', fontWeight: 600 }}>12</div>
+          </div>
+          <div style={{ background: '#18181b', border: '1px solid #27272a', padding: '16px', borderRadius: '12px' }}>
+            <div style={{ color: '#a1a1aa', fontSize: '12px', marginBottom: '4px' }}>Revenue (Gross)</div>
+            <div style={{ fontSize: '24px', fontWeight: 600, color: '#4ade80' }}>$380</div>
+          </div>
+          <div style={{ background: '#18181b', border: '1px solid #27272a', padding: '16px', borderRadius: '12px' }}>
+            <div style={{ color: '#a1a1aa', fontSize: '12px', marginBottom: '4px' }}>Revenue (Net)</div>
+            <div style={{ fontSize: '24px', fontWeight: 600, color: '#4ade80' }}>$342</div>
+          </div>
+          <div style={{ background: '#18181b', border: '1px solid #27272a', padding: '16px', borderRadius: '12px' }}>
+            <div style={{ color: '#a1a1aa', fontSize: '12px', marginBottom: '4px' }}>Avg Spend</div>
+            <div style={{ fontSize: '24px', fontWeight: 600, color: '#60a5fa' }}>$32</div>
+          </div>
         </div>
 
         <h2 style={{ marginTop: '32px', color: 'white' }}>Upcoming Promotions - This Week</h2>
-        <div style={{ background: '#18181b', padding: '16px', borderRadius: '12px', margin: '8px 0' }}>Quiz Night</div>
-        <div style={{ background: '#18181b', padding: '16px', borderRadius: '12px', margin: '8px 0' }}>Happy Hour (For All)</div>
+        <div style={{ display: 'grid', gap: '12px', marginTop: '12px' }}>
+          <div style={{ background: '#1e3a8a', borderRadius: '12px', padding: '16px' }}>
+            <div style={{ fontWeight: 600 }}>Quiz Night</div>
+            <div style={{ fontSize: '13px', color: '#93c5fd', marginTop: '4px' }}>Wednesday • 8PM</div>
+          </div>
+          <div style={{ background: '#7c2d12', borderRadius: '12px', padding: '16px' }}>
+            <div style={{ fontWeight: 600 }}>Happy Hour (For All)</div>
+            <div style={{ fontSize: '13px', color: '#fdba74', marginTop: '4px' }}>Friday • 5–7PM</div>
+          </div>
+        </div>
 
         <h2 style={{ marginTop: '32px', color: 'white' }}>Recent QR Redemptions</h2>
-        <div style={{ background: '#18181b', padding: '16px', borderRadius: '12px', margin: '8px 0' }}>Sarah and Marcus - $45</div>
-        <div style={{ background: '#18181b', padding: '16px', borderRadius: '12px', margin: '8px 0' }}>Emma and James - $38</div>
+        <div style={{ background: '#18181b', border: '1px solid #27272a', padding: '16px', borderRadius: '12px', margin: '8px 0' }}>Sarah and Marcus - $45</div>
+        <div style={{ background: '#18181b', border: '1px solid #27272a', padding: '16px', borderRadius: '12px', margin: '8px 0' }}>Emma and James - $38</div>
 
         <h2 style={{ marginTop: '32px', color: 'white' }}>Past Promotions</h2>
-        <div style={{ background: '#18181b', padding: '16px', borderRadius: '12px', margin: '8px 0' }}>Happy Hour NOW - $2,350</div>
-        <div style={{ background: '#18181b', padding: '16px', borderRadius: '12px', margin: '8px 0' }}>Date Night Special - $1,920</div>
+        <div style={{ background: '#18181b', border: '1px solid #27272a', padding: '16px', borderRadius: '12px', margin: '8px 0' }}>Happy Hour NOW - $2,350</div>
+        <div style={{ background: '#18181b', border: '1px solid #27272a', padding: '16px', borderRadius: '12px', margin: '8px 0' }}>Date Night Special - $1,920</div>
       </div>
     </div>
   );
