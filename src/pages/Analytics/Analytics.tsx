@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Link, useLocation } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import './Analytics.css';
 
 const timeRanges = ['Today', 'Past 7 Days', '1 Month', '6 Months', 'Annual', 'Future'];
@@ -50,6 +50,7 @@ const topPromosByRange: Record<string, { name: string; revenue: number; color: s
 
 const Analytics: React.FC = () => {
   const location = useLocation();
+  const navigate = useNavigate();
   const [range, setRange] = useState('Today');
   const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
   const [periodPromos, setPeriodPromos] = useState<Record<string, string | null>>({});
@@ -77,17 +78,6 @@ const Analytics: React.FC = () => {
   };
 
   const totalProjected = baseline.reduce((sum, _, i) => sum + getValue(i), 0);
-
-  const downloadReport = () => {
-    const text = `Analytics Report – ${range}\nTotal: $${totalProjected}`;
-    const blob = new Blob([text], { type: 'text/plain' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `report-${range.toLowerCase().replace(/\s/g, '-')}.txt`;
-    a.click();
-    URL.revokeObjectURL(url);
-  };
 
   const renderPastBreakdown = (i: number) => {
     const currentGross = baseline[i];
@@ -262,7 +252,7 @@ const Analytics: React.FC = () => {
           <section className="chartSection">
             <h2 style={{ margin: '0 0 16px', fontSize: '16px' }}>Top Performing Promotions – {range}</h2>
             <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '16px' }}>
-              <svg width="180" height="180" viewBox="0 0 180 180">
+              <svg width="200" height="200" viewBox="0 0 200 200">
                 {(() => {
                   const data = topPromosByRange[range];
                   const total = data.reduce((s, d) => s + d.revenue, 0);
@@ -270,28 +260,33 @@ const Analytics: React.FC = () => {
                   return data.map((d) => {
                     const slice = (d.revenue / total) * 2 * Math.PI;
                     const start = angle;
+                    const mid = angle + slice / 2;
                     const end = angle + slice;
                     angle = end;
-                    const x1 = 90 + 70 * Math.cos(start);
-                    const y1 = 90 + 70 * Math.sin(start);
-                    const x2 = 90 + 70 * Math.cos(end);
-                    const y2 = 90 + 70 * Math.sin(end);
+                    const x1 = 100 + 75 * Math.cos(start);
+                    const y1 = 100 + 75 * Math.sin(start);
+                    const x2 = 100 + 75 * Math.cos(end);
+                    const y2 = 100 + 75 * Math.sin(end);
+                    const lx = 100 + 50 * Math.cos(mid);
+                    const ly = 100 + 50 * Math.sin(mid);
                     const large = slice > Math.PI ? 1 : 0;
-                    return <path key={d.name} d={`M 90 90 L ${x1} ${y1} A 70 70 0 ${large} 1 ${x2} ${y2} Z`} fill={d.color} />;
+                    const pct = Math.round((d.revenue / total) * 100);
+                    return (
+                      <g key={d.name}>
+                        <path d={`M 100 100 L ${x1} ${y1} A 75 75 0 ${large} 1 ${x2} ${y2} Z`} fill={d.color} />
+                        <text x={lx} y={ly} textAnchor="middle" dominantBaseline="middle" fill="white" fontSize="12" fontWeight="600">{pct}%</text>
+                      </g>
+                    );
                   });
                 })()}
               </svg>
               <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: '12px', fontSize: '13px' }}>
-                {topPromosByRange[range].map((p) => {
-                  const total = topPromosByRange[range].reduce((s, d) => s + d.revenue, 0);
-                  const pct = Math.round((p.revenue / total) * 100);
-                  return (
-                    <div key={p.name} style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                      <div style={{ width: 10, height: 10, borderRadius: 2, background: p.color }} />
-                      <span>{p.name} {pct}%</span>
-                    </div>
-                  );
-                })}
+                {topPromosByRange[range].map((p) => (
+                  <div key={p.name} style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                    <div style={{ width: 10, height: 10, borderRadius: 2, background: p.color }} />
+                    <span>{p.name} · ${p.revenue.toLocaleString()}</span>
+                  </div>
+                ))}
               </div>
             </div>
           </section>
@@ -305,7 +300,14 @@ const Analytics: React.FC = () => {
             <div className="reportOption"><div className="reportLabel">Report Type</div><div className="reportValue">Performance Summary</div></div>
             <div className="reportOption"><div className="reportLabel">Format</div><div className="reportValue">Text + CSV</div></div>
           </div>
-          <button className="generateBtn" onClick={downloadReport}>Generate Report</button>
+          <button
+            className="generateBtn"
+            onClick={() => navigate('/analytics/report', {
+              state: { range, total: totalProjected, labels, baseline }
+            })}
+          >
+            Generate Report
+          </button>
           <p className="reportNote">Reports are ready to share with your management team</p>
         </section>
       </main>

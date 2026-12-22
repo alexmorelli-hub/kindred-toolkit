@@ -7,6 +7,7 @@ import PrintMaterialsGenerator from './components/toolkit/PrintMaterialsGenerato
 import EmailTemplateGenerator from './components/toolkit/EmailTemplateGenerator'
 import Profile from './pages/Profile'
 import Analytics from './pages/Analytics/Analytics'
+import ReportPreview from './pages/Analytics/ReportPreview';
 
 export const router = createBrowserRouter([
   { path: '/', element: <div>Home</div> },
@@ -18,4 +19,5 @@ export const router = createBrowserRouter([
   { path: '/toolkit/email', element: <EmailTemplateGenerator /> },
   { path: '/profile', element: <Profile /> },
   { path: '/analytics', element: <Analytics /> },
+  { path: '/analytics/report', element: <ReportPreview /> },
 ])
