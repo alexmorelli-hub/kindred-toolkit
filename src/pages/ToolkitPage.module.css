@@ -1,0 +1,135 @@
+.page {
+  min-height: 100vh;
+  background: #0f0f14;
+  color: #ffffff;
+  font-family: system-ui, -apple-system, sans-serif;
+}
+
+.header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 12px 16px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.venueName {
+  font-weight: 600;
+}
+
+.nav {
+  display: flex;
+  gap: 20px;
+  font-size: 14px;
+}
+
+.nav a {
+  color: rgba(255, 255, 255, 0.6);
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.nav a.active {
+  color: #c084fc;
+  font-weight: 500;
+}
+
+.main {
+  max-width: 480px;
+  margin: 0 auto;
+  padding: 32px 16px;
+}
+
+.main h1 {
+  font-size: 32px;
+  margin: 0 0 8px 0;
+}
+
+.subtitle {
+  color: rgba(255, 255, 255, 0.7);
+  margin-bottom: 24px;
+}
+
+.promoSelector label {
+  display: block;
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: rgba(255, 255, 255, 0.5);
+  margin-bottom: 6px;
+}
+
+.promoSelector select {
+  width: 100%;
+  background: #1a1a24;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 12px;
+  padding: 12px 16px;
+  color: white;
+  font-size: 16px;
+}
+
+.cards {
+  margin-top: 32px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.card {
+  background: #16161f;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 16px;
+  padding: 20px;
+  display: flex;
+  gap: 16px;
+  align-items: flex-start;
+}
+
+.icon {
+  font-size: 28px;
+  width: 48px;
+  height: 48px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 12px;
+  flex-shrink: 0;
+}
+
+.print .icon { background: rgba(16, 185, 129, 0.1); }
+.social .icon { background: rgba(168, 85, 247, 0.1); }
+.email .icon { background: rgba(236, 72, 153, 0.1); }
+
+.card h2 {
+  margin: 0 0 4px 0;
+  font-size: 18px;
+}
+
+.print h2 { color: #34d399; }
+.social h2 { color: #c084fc; }
+.email h2 { color: #f472b6; }
+
+.card p {
+  margin: 0 0 16px 0;
+  font-size: 14px;
+  color: rgba(255, 255, 255, 0.6);
+}
+
+.card button {
+  border: none;
+  color: white;
+  font-weight: 500;
+  font-size: 14px;
+  padding: 10px 20px;
+  border-radius: 12px;
+  cursor: pointer;
+}
+
+.print button { background: #10b981; }
+.social button { background: #a855f7; }
+.email button { background: #ec4899; }
+
+.card button:hover {
+  filter: brightness(1.1);
+}
