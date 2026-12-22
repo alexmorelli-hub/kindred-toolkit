@@ -129,29 +129,20 @@ const ReportPreview: React.FC = () => {
         {data.labels && data.baseline && data.labels.length > 0 && (
           <section className="chartSection">
             <h3 style={{ margin: '0 0 12px' }}>Performance Overview</h3>
-            <div className="chartArea" style={{ height: '200px' }}>
-              <div className="hourLabels">
-                {data.labels.map((l) => (
-                  <div key={l} className="hourBtn" style={{ cursor: 'default' }}>{l}</div>
-                ))}
-              </div>
-              <div className="bars">
+            <div style={{ height: '200px', display: 'flex', flexDirection: 'column' }}>
+              <div style={{ flex: 1, display: 'flex', alignItems: 'flex-end', gap: '4px' }}>
                 {data.baseline.map((v, i) => (
-                  <div key={i} className="barGroup" style={{ position: 'relative' }}>
-                    <div className="bar projected" style={{ height: `${(v / max) * 100}%` }} />
-                    <div style={{
-                      position: 'absolute',
-                      bottom: '100%',
-                      left: '50%',
-                      transform: 'translateX(-50%)',
-                      fontSize: '10px',
-                      color: '#9ca3af',
-                      whiteSpace: 'nowrap',
-                      marginBottom: '2px',
-                    }}>
+                  <div key={i} style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', height: '100%', justifyContent: 'flex-end' }}>
+                    <div style={{ fontSize: '10px', color: '#9ca3af', marginBottom: '4px' }}>
                       ${v >= 1000 ? `${(v / 1000).toFixed(1)}k` : v}
                     </div>
+                    <div className="bar projected" style={{ width: '100%', height: `${(v / max) * 100}%`, minHeight: '4px' }} />
                   </div>
+                ))}
+              </div>
+              <div style={{ display: 'flex', gap: '4px', marginTop: '6px' }}>
+                {data.labels.map((l) => (
+                  <div key={l} style={{ flex: 1, textAlign: 'center', fontSize: '11px', color: '#9ca3af' }}>{l}</div>
                 ))}
               </div>
             </div>
