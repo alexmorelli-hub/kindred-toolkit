@@ -201,22 +201,45 @@ const Analytics: React.FC = () => {
               : 'Click any period to see the detailed breakdown.'}
           </p>
 
-          <div className="chartArea">
-            <div className="hourLabels">
-              {labels.map((l, i) => (
-                <button key={l} className={`hourBtn ${selectedIndex === i ? 'selected' : ''}`} onClick={() => setSelectedIndex(i)}>{l}</button>
-              ))}
-            </div>
-            <div className="bars">
+          <div style={{ height: '220px', display: 'flex', flexDirection: 'column', marginBottom: '8px' }}>
+            <div style={{ flex: 1, display: 'flex', alignItems: 'flex-end', gap: '4px' }}>
               {labels.map((_, i) => {
                 const max = Math.max(...baseline) * 1.4;
-                const height = (getValue(i) / max) * 100;
+                const value = getValue(i);
+                const height = (value / max) * 100;
                 return (
-                  <div key={i} className={`barGroup ${selectedIndex === i ? 'selectedBar' : ''}`} onClick={() => setSelectedIndex(i)}>
-                    <div className="bar projected" style={{ height: `${height}%` }} />
+                  <div
+                    key={i}
+                    style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', height: '100%', justifyContent: 'flex-end', cursor: 'pointer' }}
+                    onClick={() => setSelectedIndex(i)}
+                  >
+                    <div style={{ fontSize: '10px', color: '#9ca3af', marginBottom: '4px' }}>
+                      ${value >= 1000 ? `${(value / 1000).toFixed(1)}k` : value}
+                    </div>
+                    <div
+                      className={`bar projected ${selectedIndex === i ? 'selectedBar' : ''}`}
+                      style={{ width: '100%', height: `${height}%`, minHeight: '4px', borderRadius: '4px 4px 0 0' }}
+                    />
                   </div>
                 );
               })}
+            </div>
+            <div style={{ display: 'flex', gap: '4px', marginTop: '6px' }}>
+              {labels.map((l, i) => (
+                <div
+                  key={l}
+                  style={{
+                    flex: 1,
+                    textAlign: 'center',
+                    fontSize: '11px',
+                    color: selectedIndex === i ? '#c084fc' : '#9ca3af',
+                    cursor: 'pointer',
+                  }}
+                  onClick={() => setSelectedIndex(i)}
+                >
+                  {l}
+                </div>
+              ))}
             </div>
           </div>
 
