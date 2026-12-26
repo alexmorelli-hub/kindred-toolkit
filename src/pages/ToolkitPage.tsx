@@ -59,6 +59,8 @@ const ToolkitPage: React.FC = () => {
   <Link to="/promotions" className={location.pathname === '/promotions' ? styles.active : ''}>Promotions</Link>
   <Link to="/toolkit" className={location.pathname.startsWith('/toolkit') ? styles.active : ''}>Toolkit</Link>
   <Link to="/analytics" className={location.pathname === '/analytics' ? styles.active : ''}>Analytics</Link>
+  <Link to="/qr" style={{ color: location.pathname === '/qr' ? '#c084fc' : 'rgba(255,255,255,0.6)', textDecoration: 'none' }}>QR Tracking</Link>
+  <Link to="/reviews" style={{ color: location.pathname === '/reviews' ? '#c084fc' : 'rgba(255,255,255,0.6)', textDecoration: 'none' }}>Reviews</Link>
   <Link to="/profile" className={location.pathname === '/profile' ? styles.active : ''}>Profile</Link>
 </nav>
       </header>
