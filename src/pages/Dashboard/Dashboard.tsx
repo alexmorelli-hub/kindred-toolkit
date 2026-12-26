@@ -4,6 +4,20 @@ import { Link, useLocation } from 'react-router-dom';
 export default function Dashboard() {
   const location = useLocation();
   const [showActivePromos, setShowActivePromos] = useState(true);
+  const [showCustomize, setShowCustomize] = useState(false);
+  const [visibleStats, setVisibleStats] = useState({
+    qr: true,
+    gross: true,
+    net: true,
+    avg: true,
+    rating: true,
+  });
+  const [visibleSections, setVisibleSections] = useState({
+    stats: true,
+    upcoming: true,
+    redemptions: true,
+    past: true,
+  });
 
   const activePromos = [
     { id: '1', emoji: '🍹', title: 'Happy Hour NOW', detail: '2-for-1 drinks until closing', couples: 127, color: '#14b8a6' },
@@ -43,6 +57,7 @@ export default function Dashboard() {
           </div>
         </div>
 
+        {/* Active Promotions */}
         <div style={{
           background: 'linear-gradient(135deg, #14532d, #166534)',
           borderRadius: '12px',
@@ -94,65 +109,136 @@ export default function Dashboard() {
           )}
         </div>
 
-        <h3 style={{ color: '#a1a1aa', marginBottom: '12px' }}>TODAY ★ 4.8</h3>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '12px', marginBottom: '32px' }}>
-          <div style={{ background: '#18181b', border: '1px solid #27272a', padding: '16px', borderRadius: '12px' }}>
-            <div style={{ color: '#a1a1aa', fontSize: '12px', marginBottom: '4px' }}>QR Redemptions</div>
-            <div style={{ fontSize: '24px', fontWeight: 600 }}>12</div>
+        {/* Customization Panel */}
+        <div style={{
+          background: '#18181b',
+          border: '1px solid #27272a',
+          borderRadius: '12px',
+          padding: '16px',
+          marginBottom: '24px',
+        }}>
+          <div
+            onClick={() => setShowCustomize(!showCustomize)}
+            style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', cursor: 'pointer' }}
+          >
+            <span style={{ fontWeight: 600 }}>Dashboard Customization</span>
+            <span style={{ fontSize: '16px', color: '#a1a1aa' }}>{showCustomize ? '▲' : '▼'}</span>
           </div>
-          <div style={{ background: '#18181b', border: '1px solid #27272a', padding: '16px', borderRadius: '12px' }}>
-            <div style={{ color: '#a1a1aa', fontSize: '12px', marginBottom: '4px' }}>Revenue (Gross)</div>
-            <div style={{ fontSize: '24px', fontWeight: 600, color: '#4ade80' }}>$380</div>
-          </div>
-          <div style={{ background: '#18181b', border: '1px solid #27272a', padding: '16px', borderRadius: '12px' }}>
-            <div style={{ color: '#a1a1aa', fontSize: '12px', marginBottom: '4px' }}>Revenue (Net)</div>
-            <div style={{ fontSize: '24px', fontWeight: 600, color: '#4ade80' }}>$342</div>
-          </div>
-          <div style={{ background: '#18181b', border: '1px solid #27272a', padding: '16px', borderRadius: '12px' }}>
-            <div style={{ color: '#a1a1aa', fontSize: '12px', marginBottom: '4px' }}>Avg Spend</div>
-            <div style={{ fontSize: '24px', fontWeight: 600, color: '#60a5fa' }}>$32</div>
-          </div>
+
+          {showCustomize && (
+            <div style={{ marginTop: '16px' }}>
+              <div style={{ fontSize: '13px', color: '#a1a1aa', marginBottom: '8px' }}>Stat Cards</div>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px', marginBottom: '16px' }}>
+                {[
+                  { key: 'qr', label: 'QR Redemptions' },
+                  { key: 'gross', label: 'Revenue (Gross)' },
+                  { key: 'net', label: 'Revenue (Net)' },
+                  { key: 'avg', label: 'Avg Spend' },
+                  { key: 'rating', label: 'Rating' },
+                ].map((s) => (
+                  <label key={s.key} style={{ display: 'flex', alignItems: 'center', gap: '8px', background: '#111827', padding: '8px 10px', borderRadius: '8px', fontSize: '14px' }}>
+                    <input
+                      type="checkbox"
+                      checked={visibleStats[s.key as keyof typeof visibleStats]}
+                      onChange={() => setVisibleStats(prev => ({ ...prev, [s.key]: !prev[s.key as keyof typeof prev] }))}
+                    />
+                    {s.label}
+                  </label>
+                ))}
+              </div>
+
+              <div style={{ fontSize: '13px', color: '#a1a1aa', marginBottom: '8px' }}>Dashboard Sections</div>
+              <div style={{ display: 'grid', gap: '8px', marginBottom: '16px' }}>
+                {[
+                  { key: 'stats', label: 'Statistics Grid' },
+                  { key: 'upcoming', label: 'Upcoming Promotions - This Week' },
+                  { key: 'redemptions', label: 'Recent QR Redemptions' },
+                  { key: 'past', label: 'Past Promotions' },
+                ].map((s) => (
+                  <label key={s.key} style={{ display: 'flex', alignItems: 'center', gap: '8px', background: '#111827', padding: '8px 10px', borderRadius: '8px', fontSize: '14px' }}>
+                    <input
+                      type="checkbox"
+                      checked={visibleSections[s.key as keyof typeof visibleSections]}
+                      onChange={() => setVisibleSections(prev => ({ ...prev, [s.key]: !prev[s.key as keyof typeof prev] }))}
+                    />
+                    {s.label}
+                  </label>
+                ))}
+              </div>
+
+              <div style={{ display: 'flex', gap: '12px' }}>
+                <button style={{ flex: 1, background: '#16a34a', border: 'none', color: 'white', padding: '10px', borderRadius: '8px', fontWeight: 600, cursor: 'pointer' }}>
+                  ✓ Save Changes
+                </button>
+                <button
+                  onClick={() => {
+                    setVisibleStats({ qr: true, gross: true, net: true, avg: true, rating: true });
+                    setVisibleSections({ stats: true, upcoming: true, redemptions: true, past: true });
+                  }}
+                  style={{ flex: 1, background: '#dc2626', border: 'none', color: 'white', padding: '10px', borderRadius: '8px', fontWeight: 600, cursor: 'pointer' }}
+                >
+                  ↺ Reset Dashboard
+                </button>
+              </div>
+            </div>
+          )}
         </div>
 
-        <h3 style={{ color: '#a1a1aa', marginBottom: '12px' }}>LAST WEEK ★ 4.8</h3>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '12px', marginBottom: '32px' }}>
-          <div style={{ background: '#18181b', border: '1px solid #27272a', padding: '16px', borderRadius: '12px' }}>
-            <div style={{ color: '#a1a1aa', fontSize: '12px', marginBottom: '4px' }}>QR Redemptions</div>
-            <div style={{ fontSize: '24px', fontWeight: 600 }}>12</div>
-          </div>
-          <div style={{ background: '#18181b', border: '1px solid #27272a', padding: '16px', borderRadius: '12px' }}>
-            <div style={{ color: '#a1a1aa', fontSize: '12px', marginBottom: '4px' }}>Revenue (Gross)</div>
-            <div style={{ fontSize: '24px', fontWeight: 600, color: '#4ade80' }}>$380</div>
-          </div>
-          <div style={{ background: '#18181b', border: '1px solid #27272a', padding: '16px', borderRadius: '12px' }}>
-            <div style={{ color: '#a1a1aa', fontSize: '12px', marginBottom: '4px' }}>Revenue (Net)</div>
-            <div style={{ fontSize: '24px', fontWeight: 600, color: '#4ade80' }}>$342</div>
-          </div>
-          <div style={{ background: '#18181b', border: '1px solid #27272a', padding: '16px', borderRadius: '12px' }}>
-            <div style={{ color: '#a1a1aa', fontSize: '12px', marginBottom: '4px' }}>Avg Spend</div>
-            <div style={{ fontSize: '24px', fontWeight: 600, color: '#60a5fa' }}>$32</div>
-          </div>
-        </div>
+        {/* Stats */}
+        {visibleSections.stats && (
+          <>
+            <h3 style={{ color: '#a1a1aa', marginBottom: '12px' }}>TODAY ★ 4.8</h3>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '12px', marginBottom: '32px' }}>
+              {visibleStats.qr && <div style={{ background: '#18181b', border: '1px solid #27272a', padding: '16px', borderRadius: '12px' }}><div style={{ color: '#a1a1aa', fontSize: '12px', marginBottom: '4px' }}>QR Redemptions</div><div style={{ fontSize: '24px', fontWeight: 600 }}>12</div></div>}
+              {visibleStats.gross && <div style={{ background: '#18181b', border: '1px solid #27272a', padding: '16px', borderRadius: '12px' }}><div style={{ color: '#a1a1aa', fontSize: '12px', marginBottom: '4px' }}>Revenue (Gross)</div><div style={{ fontSize: '24px', fontWeight: 600, color: '#4ade80' }}>$380</div></div>}
+              {visibleStats.net && <div style={{ background: '#18181b', border: '1px solid #27272a', padding: '16px', borderRadius: '12px' }}><div style={{ color: '#a1a1aa', fontSize: '12px', marginBottom: '4px' }}>Revenue (Net)</div><div style={{ fontSize: '24px', fontWeight: 600, color: '#4ade80' }}>$342</div></div>}
+              {visibleStats.avg && <div style={{ background: '#18181b', border: '1px solid #27272a', padding: '16px', borderRadius: '12px' }}><div style={{ color: '#a1a1aa', fontSize: '12px', marginBottom: '4px' }}>Avg Spend</div><div style={{ fontSize: '24px', fontWeight: 600, color: '#60a5fa' }}>$32</div></div>}
+            </div>
 
-        <h2 style={{ marginTop: '32px', color: 'white' }}>Upcoming Promotions - This Week</h2>
-        <div style={{ display: 'grid', gap: '12px', marginTop: '12px' }}>
-          <div style={{ background: '#1e3a8a', borderRadius: '12px', padding: '16px' }}>
-            <div style={{ fontWeight: 600 }}>Quiz Night</div>
-            <div style={{ fontSize: '13px', color: '#93c5fd', marginTop: '4px' }}>Wednesday • 8PM</div>
-          </div>
-          <div style={{ background: '#7c2d12', borderRadius: '12px', padding: '16px' }}>
-            <div style={{ fontWeight: 600 }}>Happy Hour (For All)</div>
-            <div style={{ fontSize: '13px', color: '#fdba74', marginTop: '4px' }}>Friday • 5–7PM</div>
-          </div>
-        </div>
+            <h3 style={{ color: '#a1a1aa', marginBottom: '12px' }}>LAST WEEK ★ 4.8</h3>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '12px', marginBottom: '32px' }}>
+              {visibleStats.qr && <div style={{ background: '#18181b', border: '1px solid #27272a', padding: '16px', borderRadius: '12px' }}><div style={{ color: '#a1a1aa', fontSize: '12px', marginBottom: '4px' }}>QR Redemptions</div><div style={{ fontSize: '24px', fontWeight: 600 }}>12</div></div>}
+              {visibleStats.gross && <div style={{ background: '#18181b', border: '1px solid #27272a', padding: '16px', borderRadius: '12px' }}><div style={{ color: '#a1a1aa', fontSize: '12px', marginBottom: '4px' }}>Revenue (Gross)</div><div style={{ fontSize: '24px', fontWeight: 600, color: '#4ade80' }}>$380</div></div>}
+              {visibleStats.net && <div style={{ background: '#18181b', border: '1px solid #27272a', padding: '16px', borderRadius: '12px' }}><div style={{ color: '#a1a1aa', fontSize: '12px', marginBottom: '4px' }}>Revenue (Net)</div><div style={{ fontSize: '24px', fontWeight: 600, color: '#4ade80' }}>$342</div></div>}
+              {visibleStats.avg && <div style={{ background: '#18181b', border: '1px solid #27272a', padding: '16px', borderRadius: '12px' }}><div style={{ color: '#a1a1aa', fontSize: '12px', marginBottom: '4px' }}>Avg Spend</div><div style={{ fontSize: '24px', fontWeight: 600, color: '#60a5fa' }}>$32</div></div>}
+            </div>
+          </>
+        )}
 
-        <h2 style={{ marginTop: '32px', color: 'white' }}>Recent QR Redemptions</h2>
-        <div style={{ background: '#18181b', border: '1px solid #27272a', padding: '16px', borderRadius: '12px', margin: '8px 0' }}>Sarah and Marcus - $45</div>
-        <div style={{ background: '#18181b', border: '1px solid #27272a', padding: '16px', borderRadius: '12px', margin: '8px 0' }}>Emma and James - $38</div>
+        {/* Upcoming */}
+        {visibleSections.upcoming && (
+          <>
+            <h2 style={{ marginTop: '32px', color: 'white' }}>Upcoming Promotions - This Week</h2>
+            <div style={{ display: 'grid', gap: '12px', marginTop: '12px' }}>
+              <div style={{ background: '#1e3a8a', borderRadius: '12px', padding: '16px' }}>
+                <div style={{ fontWeight: 600 }}>Quiz Night</div>
+                <div style={{ fontSize: '13px', color: '#93c5fd', marginTop: '4px' }}>Wednesday • 8PM</div>
+              </div>
+              <div style={{ background: '#7c2d12', borderRadius: '12px', padding: '16px' }}>
+                <div style={{ fontWeight: 600 }}>Happy Hour (For All)</div>
+                <div style={{ fontSize: '13px', color: '#fdba74', marginTop: '4px' }}>Friday • 5–7PM</div>
+              </div>
+            </div>
+          </>
+        )}
 
-        <h2 style={{ marginTop: '32px', color: 'white' }}>Past Promotions</h2>
-        <div style={{ background: '#18181b', border: '1px solid #27272a', padding: '16px', borderRadius: '12px', margin: '8px 0' }}>Happy Hour NOW - $2,350</div>
-        <div style={{ background: '#18181b', border: '1px solid #27272a', padding: '16px', borderRadius: '12px', margin: '8px 0' }}>Date Night Special - $1,920</div>
+        {/* Redemptions */}
+        {visibleSections.redemptions && (
+          <>
+            <h2 style={{ marginTop: '32px', color: 'white' }}>Recent QR Redemptions</h2>
+            <div style={{ background: '#18181b', border: '1px solid #27272a', padding: '16px', borderRadius: '12px', margin: '8px 0' }}>Sarah and Marcus - $45</div>
+            <div style={{ background: '#18181b', border: '1px solid #27272a', padding: '16px', borderRadius: '12px', margin: '8px 0' }}>Emma and James - $38</div>
+          </>
+        )}
+
+        {/* Past */}
+        {visibleSections.past && (
+          <>
+            <h2 style={{ marginTop: '32px', color: 'white' }}>Past Promotions</h2>
+            <div style={{ background: '#18181b', border: '1px solid #27272a', padding: '16px', borderRadius: '12px', margin: '8px 0' }}>Happy Hour NOW - $2,350</div>
+            <div style={{ background: '#18181b', border: '1px solid #27272a', padding: '16px', borderRadius: '12px', margin: '8px 0' }}>Date Night Special - $1,920</div>
+          </>
+        )}
       </div>
     </div>
   );
