@@ -1,0 +1,143 @@
+.near-page {
+  max-width: 480px;
+  margin: 0 auto;
+  background: #f8f7ff;
+  min-height: 100vh;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+}
+
+.near-map {
+  height: 260px;
+  background: linear-gradient(135deg, #e0e7ff, #c7d2fe);
+  position: relative;
+  overflow: hidden;
+}
+
+.map-label {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  background: white;
+  padding: 6px 14px;
+  border-radius: 20px;
+  font-weight: 700;
+  font-size: 14px;
+  z-index: 5;
+}
+
+.beacon {
+  position: absolute;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 2;
+}
+
+.beacon-pulse {
+  position: absolute;
+  inset: -8px;
+  border: 2px solid;
+  border-radius: 50%;
+  animation: pulse 1.8s infinite;
+  opacity: 0.7;
+}
+
+@keyframes pulse {
+  0% { transform: scale(0.8); opacity: 0.8; }
+  70% { transform: scale(1.8); opacity: 0; }
+  100% { transform: scale(1.8); opacity: 0; }
+}
+
+.filters {
+  background: white;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  border-bottom: 1px solid #e5e7eb;
+}
+
+.filter-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.filter-row label {
+  font-size: 13px;
+  font-weight: 600;
+  color: #4b5563;
+}
+
+.filter-row select {
+  padding: 8px 12px;
+  border-radius: 8px;
+  border: 1px solid #e5e7eb;
+  font-size: 14px;
+}
+
+.beacon-list {
+  padding: 16px;
+}
+
+.beacon-list h3 {
+  margin-bottom: 12px;
+  color: #1e1b4b;
+}
+
+.beacon-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: white;
+  padding: 14px;
+  border-radius: 12px;
+  margin-bottom: 10px;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+}
+
+.beacon-dot {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.beacon-info {
+  flex: 1;
+}
+
+.beacon-info strong {
+  display: block;
+  margin-bottom: 2px;
+}
+
+.meta {
+  font-size: 12px;
+  color: #6b7280;
+}
+
+.promo {
+  font-size: 13px;
+  color: #059669;
+  font-weight: 600;
+  margin-top: 4px;
+}
+
+.cost-badge {
+  background: #f3f4f6;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  font-size: 13px;
+}
+
+.empty {
+  color: #6b7280;
+  font-size: 14px;
+}
