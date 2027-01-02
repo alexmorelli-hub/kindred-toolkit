@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import './CoupleRoaming.css';
 
 type Step = 'globe' | 'country' | 'city' | 'category' | 'venues' | 'confirmed';
@@ -24,7 +25,8 @@ const FRANCE_VENUES: Venue[] = [
 
 const CATEGORIES = ['Be a Tourist', 'Restaurants', 'Bars & Nightlife', 'Culture', 'Outdoors'];
 
-export default function Roaming() {
+export default function CoupleRoaming() {
+  const navigate = useNavigate();
   const [step, setStep] = useState<Step>('globe');
   const [country, setCountry] = useState('France');
   const [city, setCity] = useState<string | null>(null);
@@ -49,6 +51,7 @@ export default function Roaming() {
   if (step === 'confirmed') {
     return (
       <div className="roaming-page">
+        <button className="rm-back" onClick={() => navigate(-1)}>←</button>
         <div className="confirmed-header">
           <h2>Roaming Plan Ready! 🌍</h2>
           <p>{city}, {country}</p>
@@ -69,6 +72,8 @@ export default function Roaming() {
 
   return (
     <div className="roaming-page">
+      <button className="rm-back" onClick={() => navigate(-1)}>←</button>
+
       {/* Map */}
       <div className="roaming-map">
         <div className="map-label">
