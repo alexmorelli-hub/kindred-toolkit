@@ -1,6 +1,7 @@
 import { memo, useEffect, useMemo, useRef, useState } from 'react';
 import type { CSSProperties, PointerEvent, ReactNode } from 'react';
 import './CouplePlanDate.css';
+import { PHOTOS } from './venuePhotos';
 
 /* ------------------------------------------------------------------ */
 /* Types                                                               */
@@ -27,6 +28,18 @@ type Venue = {
   duration: number; // minutes
   dress: string;
   offer: boolean;
+  profile: number;
+};
+
+type Profile = {
+  photos: string[]; // keys in venuePhotos.ts: venue, food/experience, vibe
+  tags: string[];
+  vibe: string;
+  meters: number[]; // energy, noise, lighting (1-5)
+  why: string;
+  menuTitle: string;
+  menu: string[][];
+  dog: number; // 0 no, 1 outside only, 2 welcome
 };
 
 type Category = { id: CategoryId; label: string; short: string; icon: string; blurb: string; tint: string; ink: string };
@@ -68,335 +81,392 @@ const longDate = (iso: string) =>
 /* Mock data (fictional venues)                                        */
 /* ------------------------------------------------------------------ */
 
-type Row = [number, string, CategoryId, Tier, string, number, number, string, string, number, number, string, number, string, boolean];
-const ROWS: Row[] = [
-  [1,"Lantern Noodle Bar","dining","A","Soho",51.5144,-0.138,"🍜","Hand-pulled noodles and shared small plates at a busy counter.",4.8,24,"12:00–23:00",60,"Casual",true],
-  [2,"Olive & Ember","dining","A","Soho",51.5147,-0.1398,"🥙","Wood-fired flatbreads and mezze in a candlelit corner spot.",4.3,26,"12:00–23:00",60,"Casual",true],
-  [3,"The Corner Trattoria","dining","A","Covent Garden",51.5129,-0.1268,"🍝","Fresh pasta made daily, served family style.",4.3,24,"12:00–23:00",60,"Casual",false],
-  [4,"Saffron House","dining","B","Soho",51.5145,-0.1341,"🍛","Modern Indian cooking with a menu built for sharing.",4.8,52,"12:00–23:00",90,"Smart casual",true],
-  [5,"Marlowe Brasserie","dining","B","Soho",51.5112,-0.1368,"🥂","Classic French dishes and a long list of wines by the glass.",4.5,44,"12:00–23:00",90,"Smart casual",true],
-  [6,"Kumo Izakaya","dining","B","Covent Garden",51.5105,-0.1252,"🍣","Charcoal skewers and sashimi in a low-lit Japanese tavern.",4.3,30,"12:00–23:00",90,"Smart casual",false],
-  [7,"The Gilded Oak","dining","C","Soho",51.5127,-0.1327,"🥩","Dry-aged steaks in a grand room with live piano.",4.2,86,"12:00–23:00",120,"Smart",true],
-  [8,"Aurelia","dining","C","Soho",51.5143,-0.1334,"🍽️","Seven-course seasonal tasting menu with matched pairings.",4.5,72,"12:00–23:00",120,"Smart",true],
-  [9,"Skyline Terrace","dining","C","Covent Garden",51.5118,-0.1247,"🌆","Rooftop dining with views across the city.",4.4,67,"12:00–23:00",120,"Smart",false],
-  [10,"The Fox & Fiddle","bars","A","Soho",51.5135,-0.1389,"🍺","Cosy corner pub with a fireplace and cask ales.",4.5,18,"12:00–00:00",60,"Casual",true],
-  [11,"The Old Cooper","bars","A","Soho",51.5151,-0.1374,"🍻","Historic riverside pub with low beams and quiet snugs.",4.9,12,"12:00–00:00",60,"Casual",true],
-  [12,"Taproom 42","bars","A","Covent Garden",51.511,-0.1237,"🍺","Rotating craft beers and a heated courtyard.",4.4,19,"12:00–00:00",60,"Casual",false],
-  [13,"Velvet Hour","bars","B","Soho",51.514,-0.1289,"🍸","Speakeasy cocktail bar hidden behind a bookshop door.",4.3,33,"12:00–00:00",90,"Smart casual",true],
-  [14,"Cork & Barrel","bars","B","Soho",51.5116,-0.1314,"🍷","Natural wine bar with cheese boards and jazz on vinyl.",4.9,51,"12:00–00:00",90,"Smart casual",true],
-  [15,"The Brass Monkey","bars","B","Covent Garden",51.5125,-0.1209,"🎶","Lively bar with DJs from early evening.",4.8,45,"12:00–00:00",90,"Smart casual",false],
-  [16,"Meridian Lounge","bars","C","Soho",51.516,-0.1375,"🌃","High-floor cocktail lounge overlooking the Thames.",4.5,76,"12:00–00:00",90,"Smart",true],
-  [17,"The Champagne Parlour","bars","C","Soho",51.5107,-0.1377,"🍾","Champagne flights and oysters in an art deco room.",4.4,60,"12:00–00:00",90,"Smart",true],
-  [18,"Smoked Oak Society","bars","C","Covent Garden",51.5132,-0.1235,"🥃","Whisky and rare spirits tastings led by the bar team.",4.5,87,"12:00–00:00",90,"Smart",false],
-  [19,"Pixel Arcade","activity","A","Soho",51.5146,-0.1315,"🕹️","Retro arcade games and a two-player high score board.",4.3,11,"10:00–23:00",60,"Casual",true],
-  [20,"Riverside Mini Golf","activity","A","Soho",51.5141,-0.1376,"⛳","Eighteen themed holes with a friendly rivalry guaranteed.",4.7,16,"10:00–23:00",60,"Casual",true],
-  [21,"Willow Gardens","activity","A","Covent Garden",51.5129,-0.1249,"🌳","Lantern-lit garden paths for an easy stroll.",4.7,14,"10:00–23:00",60,"Casual",false],
-  [22,"Lock & Key Rooms","activity","B","Soho",51.5146,-0.1366,"🔐","Themed escape rooms designed for two players.",4.5,36,"10:00–23:00",90,"Smart casual",true],
-  [23,"Bullseye Social","activity","B","Soho",51.5135,-0.1269,"🎯","Interactive darts and shuffleboard in private booths.",4.9,48,"10:00–23:00",90,"Smart casual",true],
-  [24,"Strike Lanes","activity","B","Covent Garden",51.5154,-0.1247,"🎳","Boutique bowling with booth service.",4.3,42,"10:00–23:00",90,"Smart casual",false],
-  [25,"Thames by Night","activity","C","Soho",51.5134,-0.1285,"🚤","Private evening boat cruise along the river.",4.6,59,"10:00–23:00",90,"Smart casual",true],
-  [26,"Apex Sim Racing","activity","C","Soho",51.5134,-0.131,"🏎️","Race each other in full-motion driving simulators.",4.4,82,"10:00–23:00",90,"Smart casual",true],
-  [27,"Glasshouse Spa","activity","C","Covent Garden",51.5106,-0.1267,"🧖","Couples' thermal spa session with pool and sauna.",4.5,60,"10:00–23:00",90,"Smart casual",false],
-  [28,"Paws & Pours","dog","A","Soho",51.5151,-0.1294,"☕","Dog-friendly café with treats at the counter.",4.4,21,"09:00–22:00",60,"Casual",true],
-  [29,"The Wagging Tail","dog","A","Soho",51.5153,-0.1363,"🐕","Pub garden with water bowls and blankets for dogs.",4.9,25,"09:00–22:00",60,"Casual",true],
-  [30,"Meadow Walk Park","dog","A","Covent Garden",51.5116,-0.1221,"🌿","Wide lawns and a fenced run for off-lead time.",4.5,14,"09:00–22:00",60,"Casual",false],
-  [31,"Hound & Hearth","dog","B","Soho",51.515,-0.1345,"🍲","Gastropub that welcomes dogs at every table.",4.6,36,"09:00–22:00",90,"Smart casual",true],
-  [32,"Barkside Kitchen","dog","B","Soho",51.5162,-0.1307,"🥘","Relaxed bistro with a dedicated menu for dogs.",4.6,51,"09:00–22:00",90,"Smart casual",true],
-  [33,"Canine Social Club","dog","B","Covent Garden",51.5115,-0.1183,"🦴","Indoor play area for dogs and a bar for owners.",4.6,43,"09:00–22:00",90,"Smart casual",false],
-  [34,"The Kennel Clubhouse","dog","C","Soho",51.5138,-0.1317,"🐾","Members-style lounge with dog sitters on hand.",4.6,66,"09:00–22:00",120,"Smart casual",true],
-  [35,"Fernwood Terrace","dog","C","Soho",51.517,-0.1331,"🌺","Heated garden terrace dining with dog butlers.",4.4,84,"09:00–22:00",120,"Smart casual",true],
-  [36,"River Run Picnic","dog","C","Covent Garden",51.5113,-0.1203,"🧺","Catered luxury picnic by the river for you and your dog.",4.6,87,"09:00–22:00",120,"Smart casual",false],
-  [37,"Steam & Stone","sober","A","Soho",51.5125,-0.1338,"☕","Speciality coffee roastery with board games on the shelf.",4.4,12,"09:00–22:00",60,"Casual",true],
-  [38,"Juniper Zero","sober","A","Soho",51.5178,-0.1348,"🍹","Alcohol-free bar serving botanical mocktails.",4.3,10,"09:00–22:00",60,"Casual",true],
-  [39,"Scoop Social","sober","A","Covent Garden",51.5133,-0.1203,"🍨","Small-batch ice cream parlour open late.",4.4,11,"09:00–22:00",60,"Casual",false],
-  [40,"Lotus Tea House","sober","B","Soho",51.5155,-0.1319,"🍵","Guided tea tasting in a calm, plant-filled room.",4.6,34,"09:00–22:00",90,"Smart casual",true],
-  [41,"Clear Skies","sober","B","Soho",51.5142,-0.1318,"🌿","Zero-proof cocktail bar with a seasonal menu.",4.5,40,"09:00–22:00",90,"Smart casual",true],
-  [42,"Cocoa Atelier","sober","B","Covent Garden",51.5103,-0.1253,"🍫","Chocolate and dessert pairing flights.",4.6,34,"09:00–22:00",90,"Smart casual",false],
-  [43,"Still Water Table","sober","C","Soho",51.5112,-0.1394,"🥗","Plant-led tasting menu with non-alcoholic pairings.",4.5,69,"09:00–22:00",120,"Smart casual",true],
-  [44,"The Orangery Tea","sober","C","Soho",51.5092,-0.1357,"🫖","Evening high tea under a glass roof.",4.2,78,"09:00–22:00",120,"Smart casual",true],
-  [45,"Serene Bathhouse","sober","C","Covent Garden",51.5129,-0.1217,"🕯️","Private thermal suite and sound bath for two.",4.4,62,"09:00–22:00",120,"Smart casual",false],
-  [46,"Northbank Gallery","culture","A","Soho",51.5135,-0.1319,"🖼️","Contemporary art gallery with late openings.",4.6,11,"10:00–23:00",90,"Casual",true],
-  [47,"The Little Picture House","culture","A","Soho",51.5114,-0.1288,"🎬","Independent cinema showing classic films.",4.7,20,"10:00–23:00",90,"Casual",true],
-  [48,"Page & Quill","culture","A","Covent Garden",51.5146,-0.1255,"📚","Late-night bookshop with readings and talks.",4.8,23,"10:00–23:00",90,"Casual",false],
-  [49,"Clay Together","culture","B","Soho",51.5132,-0.1322,"🏺","Wheel-throwing pottery class for beginners.",4.5,30,"10:00–23:00",120,"Smart casual",true],
-  [50,"Basement Jazz Room","culture","B","Soho",51.5119,-0.136,"🎷","Intimate live jazz in a vaulted cellar.",4.6,49,"10:00–23:00",120,"Smart casual",true],
-  [51,"Laugh Track","culture","B","Covent Garden",51.5129,-0.1216,"🎤","Stand-up comedy club with front-row tables.",4.3,38,"10:00–23:00",120,"Smart casual",false],
-  [52,"Grand Lyric Theatre","culture","C","Soho",51.511,-0.1293,"🎭","West End musical with premium stalls seats.",4.5,81,"10:00–23:00",150,"Smart",true],
-  [53,"Candlelight Strings","culture","C","Soho",51.5111,-0.1349,"🎻","Classical concert in a candlelit hall.",4.5,75,"10:00–23:00",150,"Smart",true],
-  [54,"Atelier No. 9","culture","C","Covent Garden",51.5139,-0.1192,"🎨","Private painting class with a working artist.",4.2,77,"10:00–23:00",150,"Smart",false],
-  [55,"Little Table","dining","A","Covent Garden",51.5141,-0.1206,"🥘","A relaxed neighbourhood spot with a short, changing menu.",4.6,19,"12:00–23:00",60,"Casual",true],
-  [56,"Golden Table","dining","B","Covent Garden",51.5112,-0.1216,"🥘","Generous sharing plates and house-made bread.",4.6,48,"12:00–23:00",90,"Smart casual",true],
-  [57,"Copper Canteen","dining","C","Covent Garden",51.514,-0.1221,"🥘","Generous sharing plates and house-made bread.",4.4,88,"12:00–23:00",120,"Smart",false],
-  [58,"Velvet Tavern","bars","A","Covent Garden",51.5121,-0.1174,"🍺","A friendly local with good drinks and plenty of corners to talk.",4.8,11,"12:00–00:00",60,"Casual",true],
-  [59,"Golden Tavern","bars","B","Covent Garden",51.5126,-0.1206,"🍸","A lively spot for a drink before or after dinner.",4.2,31,"12:00–00:00",90,"Smart casual",true],
-  [60,"Amber Cellar","bars","C","Covent Garden",51.5123,-0.1245,"🍸","A friendly local with good drinks and plenty of corners to talk.",4.3,79,"12:00–00:00",90,"Smart",false],
-  [61,"Ivy Arena","activity","A","Covent Garden",51.5162,-0.1224,"🧩","Playful games and challenges for two.",4.5,21,"10:00–23:00",60,"Casual",true],
-  [62,"Ivy Games","activity","B","Covent Garden",51.515,-0.1257,"🎳","Playful games and challenges for two.",4.8,32,"10:00–23:00",90,"Smart casual",true],
-  [63,"Marble Arena","activity","C","Covent Garden",51.51,-0.1215,"🎳","Playful games and challenges for two.",4.7,64,"10:00–23:00",90,"Smart casual",false],
-  [64,"Ivy Hound Garden","dog","A","Covent Garden",51.5106,-0.1231,"🦮","A laid-back spot with space for you and your dog.",4.3,14,"09:00–22:00",60,"Casual",true],
-  [65,"Orchard Retriever","dog","B","Covent Garden",51.5146,-0.1248,"🐩","Dog-friendly seating and a relaxed crowd.",4.7,35,"09:00–22:00",90,"Smart casual",true],
-  [66,"Orchard Hound House","dog","C","Covent Garden",51.5132,-0.1241,"🐩","A laid-back spot with space for you and your dog.",4.8,60,"09:00–22:00",120,"Smart casual",false],
-  [67,"Crooked Pantry","sober","A","Covent Garden",51.5135,-0.1266,"☕","Zero-proof serves and a sociable atmosphere.",4.8,24,"09:00–22:00",60,"Casual",true],
-  [68,"Scarlet Coffee House","sober","B","Covent Garden",51.5131,-0.121,"☕","Great coffee, tea and bakes in a cosy room.",4.7,32,"09:00–22:00",90,"Smart casual",true],
-  [69,"Scarlet Zero Bar","sober","C","Covent Garden",51.5126,-0.1279,"🍵","Zero-proof serves and a sociable atmosphere.",4.4,86,"09:00–22:00",120,"Smart casual",false],
-  [70,"Marble Gallery","culture","A","Covent Garden",51.5148,-0.126,"🎭","An intimate space for art and performance.",4.5,13,"10:00–23:00",90,"Casual",true],
-  [71,"Orchard Playhouse","culture","B","Covent Garden",51.5134,-0.1268,"🎻","A creative outing with something new each month.",4.8,51,"10:00–23:00",120,"Smart casual",true],
-  [72,"Coral Gallery","culture","C","Covent Garden",51.5118,-0.1289,"🖼️","A creative outing with something new each month.",4.5,65,"10:00–23:00",150,"Smart",false],
-  [73,"Velvet Osteria","dining","A","Marylebone",51.5186,-0.1511,"🥘","A relaxed neighbourhood spot with a short, changing menu.",4.5,21,"12:00–23:00",60,"Casual",true],
-  [74,"Little Osteria","dining","B","Marylebone",51.5172,-0.1548,"🍜","Seasonal small plates cooked over fire.",4.8,48,"12:00–23:00",90,"Smart casual",true],
-  [75,"Golden Grill","dining","C","Marylebone",51.5187,-0.1581,"🍜","A relaxed neighbourhood spot with a short, changing menu.",4.6,63,"12:00–23:00",120,"Smart",false],
-  [76,"Hidden Cellar","bars","A","Marylebone",51.5184,-0.1511,"🍷","A friendly local with good drinks and plenty of corners to talk.",4.2,26,"12:00–00:00",60,"Casual",true],
-  [77,"Copper Arms","bars","B","Marylebone",51.5209,-0.1516,"🍺","A friendly local with good drinks and plenty of corners to talk.",4.2,43,"12:00–00:00",90,"Smart casual",true],
-  [78,"Coral Lounge","bars","C","Marylebone",51.5186,-0.1578,"🍺","A friendly local with good drinks and plenty of corners to talk.",4.3,60,"12:00–00:00",90,"Smart",false],
-  [79,"Amber Quest","activity","A","Marylebone",51.5205,-0.1509,"🧩","An easygoing activity where beginners fit right in.",4.2,14,"10:00–23:00",60,"Casual",true],
-  [80,"Blue Yard","activity","B","Marylebone",51.5177,-0.1517,"🧩","Playful games and challenges for two.",4.7,45,"10:00–23:00",90,"Smart casual",true],
-  [81,"Scarlet Club","activity","C","Marylebone",51.5176,-0.1527,"🎳","Competitive fun with a bar on site.",4.4,88,"10:00–23:00",90,"Smart casual",false],
-  [82,"Gilded Paw Café","dog","A","Marylebone",51.5212,-0.1507,"🐩","A laid-back spot with space for you and your dog.",4.8,12,"09:00–22:00",60,"Casual",true],
-  [83,"Velvet Hound Garden","dog","B","Marylebone",51.5185,-0.1503,"🐩","Dog-friendly seating and a relaxed crowd.",4.8,51,"09:00–22:00",90,"Smart casual",true],
-  [84,"Sable Hound House","dog","C","Marylebone",51.5164,-0.1512,"🐕","A laid-back spot with space for you and your dog.",4.8,88,"09:00–22:00",120,"Smart casual",false],
-  [85,"Silver Coffee House","sober","A","Marylebone",51.5198,-0.1501,"🧁","Zero-proof serves and a sociable atmosphere.",4.2,13,"09:00–22:00",60,"Casual",true],
-  [86,"Hidden Patisserie","sober","B","Marylebone",51.5188,-0.151,"🍵","Great coffee, tea and bakes in a cosy room.",4.3,50,"09:00–22:00",90,"Smart casual",true],
-  [87,"Orchard Zero Bar","sober","C","Marylebone",51.5207,-0.1519,"🧁","Great coffee, tea and bakes in a cosy room.",4.5,67,"09:00–22:00",120,"Smart casual",false],
-  [88,"Juniper Gallery","culture","A","Marylebone",51.52,-0.1577,"🎭","A creative outing with something new each month.",4.4,14,"10:00–23:00",90,"Casual",true],
-  [89,"Scarlet Cinema","culture","B","Marylebone",51.5187,-0.153,"🎭","An intimate space for art and performance.",4.5,31,"10:00–23:00",120,"Smart casual",true],
-  [90,"Hidden Gallery","culture","C","Marylebone",51.5212,-0.1521,"🎭","A creative outing with something new each month.",4.6,77,"10:00–23:00",150,"Smart",false],
-  [91,"Orchard Grill","dining","A","Fitzrovia",51.5202,-0.1394,"🍜","Generous sharing plates and house-made bread.",4.3,18,"12:00–23:00",60,"Casual",true],
-  [92,"Golden Canteen","dining","B","Fitzrovia",51.5191,-0.1326,"🍽️","A relaxed neighbourhood spot with a short, changing menu.",4.6,47,"12:00–23:00",90,"Smart casual",true],
-  [93,"Amber Canteen","dining","C","Fitzrovia",51.5212,-0.1406,"🍜","A relaxed neighbourhood spot with a short, changing menu.",4.9,79,"12:00–23:00",120,"Smart",false],
-  [94,"Ivy Lounge","bars","A","Fitzrovia",51.5212,-0.1397,"🍸","A lively spot for a drink before or after dinner.",4.2,14,"12:00–00:00",60,"Casual",true],
-  [95,"Copper Social","bars","B","Fitzrovia",51.518,-0.1361,"🍺","Seasonal serves in a warm, low-lit room.",4.8,31,"12:00–00:00",90,"Smart casual",true],
-  [96,"Coral Arms","bars","C","Fitzrovia",51.5189,-0.1333,"🍸","A lively spot for a drink before or after dinner.",4.8,72,"12:00–00:00",90,"Smart",false],
-  [97,"Orchard Club","activity","A","Fitzrovia",51.5226,-0.1423,"🧩","Playful games and challenges for two.",4.5,20,"10:00–23:00",60,"Casual",true],
-  [98,"Velvet Arena","activity","B","Fitzrovia",51.5193,-0.1332,"🎳","Playful games and challenges for two.",4.3,49,"10:00–23:00",90,"Smart casual",true],
-  [99,"Blue Club","activity","C","Fitzrovia",51.5207,-0.1393,"🧩","An easygoing activity where beginners fit right in.",4.7,58,"10:00–23:00",90,"Smart casual",false],
-  [100,"Wild Hound Garden","dog","A","Fitzrovia",51.5201,-0.1368,"🐕","Dogs are welcome inside and out, with treats on the house.",4.4,26,"09:00–22:00",60,"Casual",true],
-  [101,"Hidden Retriever","dog","B","Fitzrovia",51.5201,-0.138,"🦮","Dogs are welcome inside and out, with treats on the house.",4.7,47,"09:00–22:00",90,"Smart casual",true],
-  [102,"Wild Hound House","dog","C","Fitzrovia",51.5212,-0.1354,"🦮","Dog-friendly seating and a relaxed crowd.",4.3,79,"09:00–22:00",120,"Smart casual",false],
-  [103,"Hidden Coffee House","sober","A","Fitzrovia",51.5233,-0.1365,"🍵","A calm alcohol-free spot with inventive drinks.",4.6,15,"09:00–22:00",60,"Casual",true],
-  [104,"Little Zero Bar","sober","B","Fitzrovia",51.5219,-0.1381,"🍵","Great coffee, tea and bakes in a cosy room.",4.4,44,"09:00–22:00",90,"Smart casual",true],
-  [105,"Ivy Tea Room","sober","C","Fitzrovia",51.5214,-0.1361,"🧁","Zero-proof serves and a sociable atmosphere.",4.3,79,"09:00–22:00",120,"Smart casual",false],
-  [106,"Coral Studio","culture","A","Fitzrovia",51.5219,-0.1432,"🎻","A creative outing with something new each month.",4.8,24,"10:00–23:00",90,"Casual",true],
-  [107,"Golden Gallery","culture","B","Fitzrovia",51.5189,-0.1383,"🖼️","An intimate space for art and performance.",4.4,33,"10:00–23:00",120,"Smart casual",true],
-  [108,"Hidden Playhouse","culture","C","Fitzrovia",51.5184,-0.1342,"🎭","A creative outing with something new each month.",4.7,86,"10:00–23:00",150,"Smart",false],
-  [109,"Copper Table","dining","A","Mayfair",51.5128,-0.1468,"🍽️","Generous sharing plates and house-made bread.",4.6,19,"12:00–23:00",60,"Casual",true],
-  [110,"Scarlet Canteen","dining","B","Mayfair",51.5107,-0.1475,"🍜","A relaxed neighbourhood spot with a short, changing menu.",4.3,42,"12:00–23:00",90,"Smart casual",true],
-  [111,"Blue Grill","dining","C","Mayfair",51.5142,-0.1488,"🍽️","Generous sharing plates and house-made bread.",4.6,81,"12:00–23:00",120,"Smart",false],
-  [112,"Velvet Lounge","bars","A","Mayfair",51.5116,-0.1489,"🍷","A lively spot for a drink before or after dinner.",4.3,13,"12:00–00:00",60,"Casual",true],
-  [113,"Amber Social","bars","B","Mayfair",51.5101,-0.1474,"🍺","A friendly local with good drinks and plenty of corners to talk.",4.3,31,"12:00–00:00",90,"Smart casual",true],
-  [114,"Wild Social","bars","C","Mayfair",51.51,-0.1465,"🍺","Seasonal serves in a warm, low-lit room.",4.2,61,"12:00–00:00",90,"Smart",false],
-  [115,"Gilded Club","activity","A","Mayfair",51.5092,-0.1456,"🎳","An easygoing activity where beginners fit right in.",4.8,26,"10:00–23:00",60,"Casual",true],
-  [116,"Ivy Yard","activity","B","Mayfair",51.5121,-0.1455,"🧩","Playful games and challenges for two.",4.7,45,"10:00–23:00",90,"Smart casual",true],
-  [117,"Ivy Quest","activity","C","Mayfair",51.5089,-0.1494,"🎳","An easygoing activity where beginners fit right in.",4.6,68,"10:00–23:00",90,"Smart casual",false],
-  [118,"Orchard Paw Café","dog","A","Mayfair",51.5108,-0.1423,"🐩","Dogs are welcome inside and out, with treats on the house.",4.4,16,"09:00–22:00",60,"Casual",true],
-  [119,"Sable Dog House","dog","B","Mayfair",51.5102,-0.147,"🦮","A laid-back spot with space for you and your dog.",4.5,46,"09:00–22:00",90,"Smart casual",true],
-  [120,"Hidden Hound Garden","dog","C","Mayfair",51.5087,-0.1441,"🦮","A laid-back spot with space for you and your dog.",4.3,82,"09:00–22:00",120,"Smart casual",false],
-  [121,"Copper Coffee House","sober","A","Mayfair",51.5105,-0.1488,"🍵","Zero-proof serves and a sociable atmosphere.",4.6,14,"09:00–22:00",60,"Casual",true],
-  [122,"Wild Coffee House","sober","B","Mayfair",51.5144,-0.1442,"🧁","Zero-proof serves and a sociable atmosphere.",4.9,52,"09:00–22:00",90,"Smart casual",true],
-  [123,"Little Tea Room","sober","C","Mayfair",51.5101,-0.142,"🧁","A calm alcohol-free spot with inventive drinks.",4.3,60,"09:00–22:00",120,"Smart casual",false],
-  [124,"Golden Hall","culture","A","Mayfair",51.5113,-0.1492,"🎭","An intimate space for art and performance.",4.4,12,"10:00–23:00",90,"Casual",true],
-  [125,"Ivy Cinema","culture","B","Mayfair",51.5113,-0.1477,"🖼️","A creative outing with something new each month.",4.9,34,"10:00–23:00",120,"Smart casual",true],
-  [126,"Orchard Hall","culture","C","Mayfair",51.5103,-0.1498,"🎻","An intimate space for art and performance.",4.6,66,"10:00–23:00",150,"Smart",false],
-  [127,"Gilded Grill","dining","A","Shoreditch",51.5243,-0.0748,"🥘","Seasonal small plates cooked over fire.",4.6,13,"12:00–23:00",60,"Casual",true],
-  [128,"Velvet Kitchen","dining","B","Shoreditch",51.5228,-0.0812,"🍜","Seasonal small plates cooked over fire.",4.7,41,"12:00–23:00",90,"Smart casual",true],
-  [129,"Ivy Table","dining","C","Shoreditch",51.5227,-0.0842,"🍽️","Seasonal small plates cooked over fire.",4.5,70,"12:00–23:00",120,"Smart",false],
-  [130,"Ivy Social","bars","A","Shoreditch",51.5268,-0.0769,"🍺","A friendly local with good drinks and plenty of corners to talk.",4.8,22,"12:00–00:00",60,"Casual",true],
-  [131,"Ivy Arms","bars","B","Shoreditch",51.5221,-0.0831,"🍺","A lively spot for a drink before or after dinner.",4.3,43,"12:00–00:00",90,"Smart casual",true],
-  [132,"Golden Social","bars","C","Shoreditch",51.526,-0.0781,"🍸","Seasonal serves in a warm, low-lit room.",4.6,63,"12:00–00:00",90,"Smart",false],
-  [133,"Amber Yard","activity","A","Shoreditch",51.5256,-0.0784,"🧩","An easygoing activity where beginners fit right in.",4.9,11,"10:00–23:00",60,"Casual",true],
-  [134,"Marble Club","activity","B","Shoreditch",51.5214,-0.0809,"🎲","Competitive fun with a bar on site.",4.5,45,"10:00–23:00",90,"Smart casual",true],
-  [135,"Golden Club","activity","C","Shoreditch",51.5249,-0.0831,"🎲","Competitive fun with a bar on site.",4.6,80,"10:00–23:00",90,"Smart casual",false],
-  [136,"Velvet Paw Café","dog","A","Shoreditch",51.5223,-0.08,"🦮","Dog-friendly seating and a relaxed crowd.",4.9,23,"09:00–22:00",60,"Casual",true],
-  [137,"Coral Retriever","dog","B","Shoreditch",51.5231,-0.0851,"🐕","A laid-back spot with space for you and your dog.",4.6,46,"09:00–22:00",90,"Smart casual",true],
-  [138,"Little Paw Café","dog","C","Shoreditch",51.5249,-0.0811,"🦮","Dog-friendly seating and a relaxed crowd.",4.8,67,"09:00–22:00",120,"Smart casual",false],
-  [139,"Coral Coffee House","sober","A","Shoreditch",51.5228,-0.0762,"🧁","Zero-proof serves and a sociable atmosphere.",4.6,19,"09:00–22:00",60,"Casual",true],
-  [140,"Marble Zero Bar","sober","B","Shoreditch",51.5278,-0.0798,"☕","Zero-proof serves and a sociable atmosphere.",4.4,42,"09:00–22:00",90,"Smart casual",true],
-  [141,"Coral Tea Room","sober","C","Shoreditch",51.5223,-0.0813,"🍵","A calm alcohol-free spot with inventive drinks.",4.4,67,"09:00–22:00",120,"Smart casual",false],
-  [142,"Coral Hall","culture","A","Shoreditch",51.5232,-0.0749,"🖼️","A characterful venue for a cultural date.",4.9,21,"10:00–23:00",90,"Casual",true],
-  [143,"Juniper Studio","culture","B","Shoreditch",51.524,-0.0818,"🖼️","A characterful venue for a cultural date.",4.7,43,"10:00–23:00",120,"Smart casual",true],
-  [144,"Silver Cinema","culture","C","Shoreditch",51.5239,-0.0787,"🎭","A characterful venue for a cultural date.",4.8,61,"10:00–23:00",150,"Smart",false],
-  [145,"Hidden Table","dining","A","South Bank",51.5043,-0.1129,"🥘","Generous sharing plates and house-made bread.",4.4,19,"12:00–23:00",60,"Casual",true],
-  [146,"Wild Grill","dining","B","South Bank",51.5063,-0.1124,"🍜","Seasonal small plates cooked over fire.",4.5,46,"12:00–23:00",90,"Smart casual",true],
-  [147,"Crooked Table","dining","C","South Bank",51.5047,-0.1127,"🍽️","A relaxed neighbourhood spot with a short, changing menu.",4.8,67,"12:00–23:00",120,"Smart",false],
-  [148,"Hidden Tavern","bars","A","South Bank",51.5069,-0.1109,"🍷","Seasonal serves in a warm, low-lit room.",4.7,16,"12:00–00:00",60,"Casual",true],
-  [149,"Silver Tavern","bars","B","South Bank",51.5023,-0.1111,"🍷","A friendly local with good drinks and plenty of corners to talk.",4.2,40,"12:00–00:00",90,"Smart casual",true],
-  [150,"Sable Tavern","bars","C","South Bank",51.5048,-0.1097,"🍷","Seasonal serves in a warm, low-lit room.",4.7,75,"12:00–00:00",90,"Smart",false],
-  [151,"Velvet Games","activity","A","South Bank",51.5035,-0.1154,"🧩","Playful games and challenges for two.",4.8,11,"10:00–23:00",60,"Casual",true],
-  [152,"Silver Quest","activity","B","South Bank",51.5041,-0.1116,"🎲","Competitive fun with a bar on site.",4.5,34,"10:00–23:00",90,"Smart casual",true],
-  [153,"Ivy Club","activity","C","South Bank",51.5037,-0.1092,"🧩","An easygoing activity where beginners fit right in.",4.5,63,"10:00–23:00",90,"Smart casual",false],
-  [154,"Coral Dog House","dog","A","South Bank",51.5065,-0.1107,"🦮","Dogs are welcome inside and out, with treats on the house.",4.4,17,"09:00–22:00",60,"Casual",true],
-  [155,"Amber Hound House","dog","B","South Bank",51.506,-0.1147,"🐩","Dog-friendly seating and a relaxed crowd.",4.8,46,"09:00–22:00",90,"Smart casual",true],
-  [156,"Gilded Dog House","dog","C","South Bank",51.5037,-0.1124,"🐩","Dogs are welcome inside and out, with treats on the house.",4.4,62,"09:00–22:00",120,"Smart casual",false],
-  [157,"Golden Patisserie","sober","A","South Bank",51.5065,-0.109,"🧁","Zero-proof serves and a sociable atmosphere.",4.5,26,"09:00–22:00",60,"Casual",true],
-  [158,"Wild Pantry","sober","B","South Bank",51.5041,-0.113,"🧁","A calm alcohol-free spot with inventive drinks.",4.6,47,"09:00–22:00",90,"Smart casual",true],
-  [159,"Amber Pantry","sober","C","South Bank",51.5036,-0.1135,"🍵","Great coffee, tea and bakes in a cosy room.",4.4,82,"09:00–22:00",120,"Smart casual",false],
-  [160,"Sable Gallery","culture","A","South Bank",51.5072,-0.112,"🎭","An intimate space for art and performance.",4.2,14,"10:00–23:00",90,"Casual",true],
-  [161,"Silver Hall","culture","B","South Bank",51.5052,-0.1187,"🎻","An intimate space for art and performance.",4.5,45,"10:00–23:00",120,"Smart casual",true],
-  [162,"Blue Playhouse","culture","C","South Bank",51.5057,-0.1094,"🎭","An intimate space for art and performance.",4.8,68,"10:00–23:00",150,"Smart",false],
-  [163,"Sable Osteria","dining","A","Borough",51.5007,-0.0912,"🍜","Generous sharing plates and house-made bread.",4.6,26,"12:00–23:00",60,"Casual",true],
-  [164,"Amber Kitchen","dining","B","Borough",51.5058,-0.0897,"🥘","Generous sharing plates and house-made bread.",4.3,49,"12:00–23:00",90,"Smart casual",true],
-  [165,"Wild Table","dining","C","Borough",51.5009,-0.0939,"🍽️","A relaxed neighbourhood spot with a short, changing menu.",4.4,80,"12:00–23:00",120,"Smart",false],
-  [166,"Little Arms","bars","A","Borough",51.5054,-0.0922,"🍸","A lively spot for a drink before or after dinner.",4.8,25,"12:00–00:00",60,"Casual",true],
-  [167,"Silver Cellar","bars","B","Borough",51.5037,-0.0888,"🍸","Seasonal serves in a warm, low-lit room.",4.8,40,"12:00–00:00",90,"Smart casual",true],
-  [168,"Scarlet Social","bars","C","Borough",51.5032,-0.0884,"🍺","A friendly local with good drinks and plenty of corners to talk.",4.5,72,"12:00–00:00",90,"Smart",false],
-  [169,"Little Yard","activity","A","Borough",51.5024,-0.0912,"🎳","Competitive fun with a bar on site.",4.3,15,"10:00–23:00",60,"Casual",true],
-  [170,"Golden Yard","activity","B","Borough",51.5022,-0.0969,"🧩","Competitive fun with a bar on site.",4.4,34,"10:00–23:00",90,"Smart casual",true],
-  [171,"Copper Games","activity","C","Borough",51.5043,-0.0961,"🎳","Playful games and challenges for two.",4.8,81,"10:00–23:00",90,"Smart casual",false],
-  [172,"Little Dog House","dog","A","Borough",51.5008,-0.0917,"🦮","Dog-friendly seating and a relaxed crowd.",4.7,26,"09:00–22:00",60,"Casual",true],
-  [173,"Amber Retriever","dog","B","Borough",51.5042,-0.0921,"🦮","Dogs are welcome inside and out, with treats on the house.",4.7,49,"09:00–22:00",90,"Smart casual",true],
-  [174,"Scarlet Hound Garden","dog","C","Borough",51.505,-0.0934,"🐕","A laid-back spot with space for you and your dog.",4.7,80,"09:00–22:00",120,"Smart casual",false],
-  [175,"Blue Tea Room","sober","A","Borough",51.5032,-0.0969,"☕","A calm alcohol-free spot with inventive drinks.",4.9,14,"09:00–22:00",60,"Casual",true],
-  [176,"Little Patisserie","sober","B","Borough",51.5025,-0.0979,"🍵","Zero-proof serves and a sociable atmosphere.",4.2,43,"09:00–22:00",90,"Smart casual",true],
-  [177,"Hidden Tea Room","sober","C","Borough",51.5043,-0.0887,"☕","Zero-proof serves and a sociable atmosphere.",4.5,87,"09:00–22:00",120,"Smart casual",false],
-  [178,"Ivy Studio","culture","A","Borough",51.5004,-0.094,"🎭","An intimate space for art and performance.",4.9,17,"10:00–23:00",90,"Casual",true],
-  [179,"Silver Playhouse","culture","B","Borough",51.5053,-0.0881,"🖼️","A creative outing with something new each month.",4.5,32,"10:00–23:00",120,"Smart casual",true],
-  [180,"Blue Cinema","culture","C","Borough",51.5064,-0.0941,"🖼️","An intimate space for art and performance.",4.8,64,"10:00–23:00",150,"Smart",false],
-  [181,"Silver Table","dining","A","Kensington",51.5056,-0.1966,"🍽️","Seasonal small plates cooked over fire.",4.2,20,"12:00–23:00",60,"Casual",true],
-  [182,"Sable Table","dining","B","Kensington",51.5022,-0.1883,"🥘","Generous sharing plates and house-made bread.",4.8,35,"12:00–23:00",90,"Smart casual",true],
-  [183,"Orchard Table","dining","C","Kensington",51.5035,-0.191,"🍜","A relaxed neighbourhood spot with a short, changing menu.",4.5,59,"12:00–23:00",120,"Smart",false],
-  [184,"Gilded Arms","bars","A","Kensington",51.5051,-0.1942,"🍷","A friendly local with good drinks and plenty of corners to talk.",4.6,15,"12:00–00:00",60,"Casual",true],
-  [185,"Crooked Cellar","bars","B","Kensington",51.5055,-0.1963,"🍸","Seasonal serves in a warm, low-lit room.",4.7,45,"12:00–00:00",90,"Smart casual",true],
-  [186,"Crooked Lounge","bars","C","Kensington",51.5039,-0.1885,"🍷","Seasonal serves in a warm, low-lit room.",4.8,64,"12:00–00:00",90,"Smart",false],
-  [187,"Sable Yard","activity","A","Kensington",51.5044,-0.1942,"🎳","Competitive fun with a bar on site.",4.4,18,"10:00–23:00",60,"Casual",true],
-  [188,"Copper Club","activity","B","Kensington",51.5036,-0.1978,"🎲","Competitive fun with a bar on site.",4.6,48,"10:00–23:00",90,"Smart casual",true],
-  [189,"Juniper Games","activity","C","Kensington",51.505,-0.1927,"🧩","Competitive fun with a bar on site.",4.2,81,"10:00–23:00",90,"Smart casual",false],
-  [190,"Coral Paw Café","dog","A","Kensington",51.5011,-0.1925,"🐕","A laid-back spot with space for you and your dog.",4.8,10,"09:00–22:00",60,"Casual",true],
-  [191,"Crooked Hound House","dog","B","Kensington",51.505,-0.1981,"🦮","A laid-back spot with space for you and your dog.",4.5,38,"09:00–22:00",90,"Smart casual",true],
-  [192,"Silver Retriever","dog","C","Kensington",51.5047,-0.1901,"🐩","Dog-friendly seating and a relaxed crowd.",4.4,59,"09:00–22:00",120,"Smart casual",false],
-  [193,"Sable Patisserie","sober","A","Kensington",51.5039,-0.1948,"☕","A calm alcohol-free spot with inventive drinks.",4.3,23,"09:00–22:00",60,"Casual",true],
-  [194,"Gilded Zero Bar","sober","B","Kensington",51.5037,-0.1948,"🍵","Great coffee, tea and bakes in a cosy room.",4.7,38,"09:00–22:00",90,"Smart casual",true],
-  [195,"Wild Zero Bar","sober","C","Kensington",51.5046,-0.1959,"🧁","Great coffee, tea and bakes in a cosy room.",4.8,84,"09:00–22:00",120,"Smart casual",false],
-  [196,"Scarlet Playhouse","culture","A","Kensington",51.5021,-0.1937,"🎻","A creative outing with something new each month.",4.5,21,"10:00–23:00",90,"Casual",true],
-  [197,"Marble Playhouse","culture","B","Kensington",51.5057,-0.1937,"🎭","An intimate space for art and performance.",4.4,31,"10:00–23:00",120,"Smart casual",true],
-  [198,"Marble Studio","culture","C","Kensington",51.5022,-0.1957,"🎻","An intimate space for art and performance.",4.8,81,"10:00–23:00",150,"Smart",false],
-  [199,"Crooked Kitchen","dining","A","Notting Hill",51.5099,-0.2027,"🥘","A relaxed neighbourhood spot with a short, changing menu.",4.4,21,"12:00–23:00",60,"Casual",true],
-  [200,"Orchard Kitchen","dining","B","Notting Hill",51.5121,-0.1948,"🍽️","Generous sharing plates and house-made bread.",4.4,50,"12:00–23:00",90,"Smart casual",true],
-  [201,"Velvet Canteen","dining","C","Notting Hill",51.512,-0.1995,"🍽️","A relaxed neighbourhood spot with a short, changing menu.",4.5,73,"12:00–23:00",120,"Smart",false],
-  [202,"Coral Social","bars","A","Notting Hill",51.5158,-0.201,"🍷","Seasonal serves in a warm, low-lit room.",4.4,22,"12:00–00:00",60,"Casual",true],
-  [203,"Copper Tavern","bars","B","Notting Hill",51.5112,-0.1997,"🍷","A friendly local with good drinks and plenty of corners to talk.",4.7,46,"12:00–00:00",90,"Smart casual",true],
-  [204,"Scarlet Lounge","bars","C","Notting Hill",51.5147,-0.2018,"🍺","A friendly local with good drinks and plenty of corners to talk.",4.3,76,"12:00–00:00",90,"Smart",false],
-  [205,"Silver Arena","activity","A","Notting Hill",51.5117,-0.1984,"🧩","An easygoing activity where beginners fit right in.",4.8,22,"10:00–23:00",60,"Casual",true],
-  [206,"Gilded Games","activity","B","Notting Hill",51.5111,-0.1953,"🎳","Playful games and challenges for two.",4.4,42,"10:00–23:00",90,"Smart casual",true],
-  [207,"Golden Quest","activity","C","Notting Hill",51.5158,-0.2014,"🧩","An easygoing activity where beginners fit right in.",4.8,60,"10:00–23:00",90,"Smart casual",false],
-  [208,"Marble Paw Café","dog","A","Notting Hill",51.5158,-0.2032,"🐕","Dogs are welcome inside and out, with treats on the house.",4.6,18,"09:00–22:00",60,"Casual",true],
-  [209,"Velvet Hound House","dog","B","Notting Hill",51.5115,-0.2019,"🐕","Dog-friendly seating and a relaxed crowd.",4.4,41,"09:00–22:00",90,"Smart casual",true],
-  [210,"Silver Dog House","dog","C","Notting Hill",51.5117,-0.2006,"🐩","Dogs are welcome inside and out, with treats on the house.",4.3,59,"09:00–22:00",120,"Smart casual",false],
-  [211,"Coral Zero Bar","sober","A","Notting Hill",51.5141,-0.2027,"🧁","Zero-proof serves and a sociable atmosphere.",4.4,24,"09:00–22:00",60,"Casual",true],
-  [212,"Crooked Tea Room","sober","B","Notting Hill",51.5126,-0.197,"🍵","Great coffee, tea and bakes in a cosy room.",4.8,51,"09:00–22:00",90,"Smart casual",true],
-  [213,"Hidden Pantry","sober","C","Notting Hill",51.5147,-0.2011,"🍵","Zero-proof serves and a sociable atmosphere.",4.9,62,"09:00–22:00",120,"Smart casual",false],
-  [214,"Golden Playhouse","culture","A","Notting Hill",51.5145,-0.2003,"🎭","A characterful venue for a cultural date.",4.4,26,"10:00–23:00",90,"Casual",true],
-  [215,"Amber Cinema","culture","B","Notting Hill",51.5129,-0.1988,"🎻","An intimate space for art and performance.",4.6,50,"10:00–23:00",120,"Smart casual",true],
-  [216,"Ivy Playhouse","culture","C","Notting Hill",51.5113,-0.2028,"🎭","A characterful venue for a cultural date.",4.8,83,"10:00–23:00",150,"Smart",false],
-  [217,"Hidden Osteria","dining","A","Chelsea",51.4928,-0.1651,"🍜","A relaxed neighbourhood spot with a short, changing menu.",4.4,16,"12:00–23:00",60,"Casual",true],
-  [218,"Coral Kitchen","dining","B","Chelsea",51.4866,-0.1643,"🍜","Generous sharing plates and house-made bread.",4.8,35,"12:00–23:00",90,"Smart casual",true],
-  [219,"Blue Canteen","dining","C","Chelsea",51.487,-0.1639,"🥘","A relaxed neighbourhood spot with a short, changing menu.",4.4,71,"12:00–23:00",120,"Smart",false],
-  [220,"Blue Tavern","bars","A","Chelsea",51.4876,-0.162,"🍷","Seasonal serves in a warm, low-lit room.",4.4,17,"12:00–00:00",60,"Casual",true],
-  [221,"Blue Arms","bars","B","Chelsea",51.4866,-0.1635,"🍷","Seasonal serves in a warm, low-lit room.",4.7,32,"12:00–00:00",90,"Smart casual",true],
-  [222,"Wild Arms","bars","C","Chelsea",51.4889,-0.16,"🍸","A friendly local with good drinks and plenty of corners to talk.",4.8,74,"12:00–00:00",90,"Smart",false],
-  [223,"Coral Yard","activity","A","Chelsea",51.4907,-0.1579,"🎳","Competitive fun with a bar on site.",4.5,25,"10:00–23:00",60,"Casual",true],
-  [224,"Wild Yard","activity","B","Chelsea",51.4923,-0.1621,"🎳","Playful games and challenges for two.",4.8,42,"10:00–23:00",90,"Smart casual",true],
-  [225,"Little Games","activity","C","Chelsea",51.4886,-0.164,"🧩","An easygoing activity where beginners fit right in.",4.7,63,"10:00–23:00",90,"Smart casual",false],
-  [226,"Orchard Hound Garden","dog","A","Chelsea",51.4873,-0.1591,"🐕","A laid-back spot with space for you and your dog.",4.6,23,"09:00–22:00",60,"Casual",true],
-  [227,"Wild Retriever","dog","B","Chelsea",51.4921,-0.1586,"🐩","Dog-friendly seating and a relaxed crowd.",4.4,35,"09:00–22:00",90,"Smart casual",true],
-  [228,"Golden Retriever","dog","C","Chelsea",51.4919,-0.1652,"🐕","Dogs are welcome inside and out, with treats on the house.",4.4,63,"09:00–22:00",120,"Smart casual",false],
-  [229,"Velvet Tea Room","sober","A","Chelsea",51.4882,-0.167,"🍵","A calm alcohol-free spot with inventive drinks.",4.9,14,"09:00–22:00",60,"Casual",true],
-  [230,"Little Pantry","sober","B","Chelsea",51.4915,-0.1623,"🧁","Great coffee, tea and bakes in a cosy room.",4.7,42,"09:00–22:00",90,"Smart casual",true],
-  [231,"Coral Pantry","sober","C","Chelsea",51.4909,-0.1576,"☕","Zero-proof serves and a sociable atmosphere.",4.3,59,"09:00–22:00",120,"Smart casual",false],
-  [232,"Wild Studio","culture","A","Chelsea",51.4919,-0.1644,"🖼️","An intimate space for art and performance.",4.8,22,"10:00–23:00",90,"Casual",true],
-  [233,"Scarlet Gallery","culture","B","Chelsea",51.4871,-0.1593,"🎭","A creative outing with something new each month.",4.3,32,"10:00–23:00",120,"Smart casual",true],
-  [234,"Scarlet Studio","culture","C","Chelsea",51.4869,-0.1604,"🖼️","A creative outing with something new each month.",4.4,70,"10:00–23:00",150,"Smart",false],
-  [235,"Crooked Grill","dining","A","Clerkenwell",51.5236,-0.1066,"🥘","Generous sharing plates and house-made bread.",4.6,16,"12:00–23:00",60,"Casual",true],
-  [236,"Hidden Kitchen","dining","B","Clerkenwell",51.5219,-0.1044,"🍜","Generous sharing plates and house-made bread.",4.3,33,"12:00–23:00",90,"Smart casual",true],
-  [237,"Little Grill","dining","C","Clerkenwell",51.5216,-0.1026,"🍜","Generous sharing plates and house-made bread.",4.3,86,"12:00–23:00",120,"Smart",false],
-  [238,"Crooked Arms","bars","A","Clerkenwell",51.5225,-0.1067,"🍷","A friendly local with good drinks and plenty of corners to talk.",4.6,18,"12:00–00:00",60,"Casual",true],
-  [239,"Coral Cellar","bars","B","Clerkenwell",51.5237,-0.1031,"🍸","Seasonal serves in a warm, low-lit room.",4.6,47,"12:00–00:00",90,"Smart casual",true],
-  [240,"Marble Lounge","bars","C","Clerkenwell",51.5244,-0.0999,"🍸","A friendly local with good drinks and plenty of corners to talk.",4.4,60,"12:00–00:00",90,"Smart",false],
-  [241,"Copper Yard","activity","A","Clerkenwell",51.524,-0.1059,"🎲","Playful games and challenges for two.",4.8,23,"10:00–23:00",60,"Casual",true],
-  [242,"Orchard Quest","activity","B","Clerkenwell",51.5246,-0.1094,"🎲","An easygoing activity where beginners fit right in.",4.5,31,"10:00–23:00",90,"Smart casual",true],
-  [243,"Velvet Yard","activity","C","Clerkenwell",51.5208,-0.1089,"🧩","Playful games and challenges for two.",4.4,64,"10:00–23:00",90,"Smart casual",false],
-  [244,"Copper Dog House","dog","A","Clerkenwell",51.5229,-0.1017,"🐕","A laid-back spot with space for you and your dog.",4.8,11,"09:00–22:00",60,"Casual",true],
-  [245,"Juniper Dog House","dog","B","Clerkenwell",51.5222,-0.1014,"🐕","Dogs are welcome inside and out, with treats on the house.",4.7,38,"09:00–22:00",90,"Smart casual",true],
-  [246,"Ivy Retriever","dog","C","Clerkenwell",51.5213,-0.1049,"🐕","A laid-back spot with space for you and your dog.",4.6,58,"09:00–22:00",120,"Smart casual",false],
-  [247,"Little Coffee House","sober","A","Clerkenwell",51.5228,-0.1038,"☕","A calm alcohol-free spot with inventive drinks.",4.6,17,"09:00–22:00",60,"Casual",true],
-  [248,"Copper Patisserie","sober","B","Clerkenwell",51.5249,-0.1091,"🍵","Zero-proof serves and a sociable atmosphere.",4.8,33,"09:00–22:00",90,"Smart casual",true],
-  [249,"Ivy Pantry","sober","C","Clerkenwell",51.5213,-0.1033,"🍵","Great coffee, tea and bakes in a cosy room.",4.8,77,"09:00–22:00",120,"Smart casual",false],
-  [250,"Gilded Hall","culture","A","Clerkenwell",51.5223,-0.107,"🎭","An intimate space for art and performance.",4.5,21,"10:00–23:00",90,"Casual",true],
-  [251,"Copper Playhouse","culture","B","Clerkenwell",51.5267,-0.106,"🎻","A characterful venue for a cultural date.",4.6,44,"10:00–23:00",120,"Smart casual",true],
-  [252,"Copper Gallery","culture","C","Clerkenwell",51.5264,-0.106,"🖼️","A creative outing with something new each month.",4.4,61,"10:00–23:00",150,"Smart",false],
-  [253,"Juniper Grill","dining","A","King's Cross",51.5342,-0.1235,"🍜","A relaxed neighbourhood spot with a short, changing menu.",4.2,14,"12:00–23:00",60,"Casual",true],
-  [254,"Marble Canteen","dining","B","King's Cross",51.5319,-0.1249,"🍜","Generous sharing plates and house-made bread.",4.3,34,"12:00–23:00",90,"Smart casual",true],
-  [255,"Amber Table","dining","C","King's Cross",51.5337,-0.1235,"🍜","A relaxed neighbourhood spot with a short, changing menu.",4.5,59,"12:00–23:00",120,"Smart",false],
-  [256,"Marble Tavern","bars","A","King's Cross",51.5351,-0.1256,"🍸","Seasonal serves in a warm, low-lit room.",4.9,16,"12:00–00:00",60,"Casual",true],
-  [257,"Hidden Arms","bars","B","King's Cross",51.5357,-0.1261,"🍸","A friendly local with good drinks and plenty of corners to talk.",4.3,40,"12:00–00:00",90,"Smart casual",true],
-  [258,"Velvet Social","bars","C","King's Cross",51.5327,-0.1218,"🍷","Seasonal serves in a warm, low-lit room.",4.5,80,"12:00–00:00",90,"Smart",false],
-  [259,"Sable Quest","activity","A","King's Cross",51.5338,-0.1212,"🎳","Playful games and challenges for two.",4.8,15,"10:00–23:00",60,"Casual",true],
-  [260,"Coral Club","activity","B","King's Cross",51.5329,-0.1221,"🧩","An easygoing activity where beginners fit right in.",4.6,42,"10:00–23:00",90,"Smart casual",true],
-  [261,"Marble Yard","activity","C","King's Cross",51.5355,-0.123,"🎲","Competitive fun with a bar on site.",4.8,85,"10:00–23:00",90,"Smart casual",false],
-  [262,"Blue Dog House","dog","A","King's Cross",51.5347,-0.1292,"🐩","Dog-friendly seating and a relaxed crowd.",4.8,13,"09:00–22:00",60,"Casual",true],
-  [263,"Golden Dog House","dog","B","King's Cross",51.5309,-0.1241,"🐩","Dog-friendly seating and a relaxed crowd.",4.5,42,"09:00–22:00",90,"Smart casual",true],
-  [264,"Hidden Paw Café","dog","C","King's Cross",51.5347,-0.1267,"🐕","Dog-friendly seating and a relaxed crowd.",4.2,87,"09:00–22:00",120,"Smart casual",false],
-  [265,"Sable Pantry","sober","A","King's Cross",51.5315,-0.1263,"🧁","A calm alcohol-free spot with inventive drinks.",4.6,11,"09:00–22:00",60,"Casual",true],
-  [266,"Gilded Patisserie","sober","B","King's Cross",51.5326,-0.1267,"☕","Great coffee, tea and bakes in a cosy room.",4.4,49,"09:00–22:00",90,"Smart casual",true],
-  [267,"Amber Tea Room","sober","C","King's Cross",51.5293,-0.1245,"☕","Great coffee, tea and bakes in a cosy room.",4.5,85,"09:00–22:00",120,"Smart casual",false],
-  [268,"Sable Hall","culture","A","King's Cross",51.5338,-0.1224,"🖼️","An intimate space for art and performance.",4.8,14,"10:00–23:00",90,"Casual",true],
-  [269,"Gilded Gallery","culture","B","King's Cross",51.5327,-0.13,"🎭","An intimate space for art and performance.",4.2,31,"10:00–23:00",120,"Smart casual",true],
-  [270,"Blue Studio","culture","C","King's Cross",51.5362,-0.124,"🖼️","A characterful venue for a cultural date.",4.5,75,"10:00–23:00",150,"Smart",false],
-  [271,"Hidden Canteen","dining","A","Angel",51.5335,-0.1052,"🍜","Seasonal small plates cooked over fire.",4.7,12,"12:00–23:00",60,"Casual",true],
-  [272,"Coral Canteen","dining","B","Angel",51.5331,-0.1105,"🥘","Seasonal small plates cooked over fire.",4.8,32,"12:00–23:00",90,"Smart casual",true],
-  [273,"Scarlet Kitchen","dining","C","Angel",51.5296,-0.1055,"🍽️","A relaxed neighbourhood spot with a short, changing menu.",4.8,83,"12:00–23:00",120,"Smart",false],
-  [274,"Marble Social","bars","A","Angel",51.5336,-0.1048,"🍷","A friendly local with good drinks and plenty of corners to talk.",4.9,17,"12:00–00:00",60,"Casual",true],
-  [275,"Sable Social","bars","B","Angel",51.5333,-0.1096,"🍸","Seasonal serves in a warm, low-lit room.",4.2,51,"12:00–00:00",90,"Smart casual",true],
-  [276,"Little Lounge","bars","C","Angel",51.5315,-0.1048,"🍷","A lively spot for a drink before or after dinner.",4.9,64,"12:00–00:00",90,"Smart",false],
-  [277,"Gilded Quest","activity","A","Angel",51.5353,-0.1084,"🧩","Competitive fun with a bar on site.",4.9,23,"10:00–23:00",60,"Casual",true],
-  [278,"Marble Games","activity","B","Angel",51.5294,-0.1041,"🎲","An easygoing activity where beginners fit right in.",4.8,38,"10:00–23:00",90,"Smart casual",true],
-  [279,"Amber Games","activity","C","Angel",51.5333,-0.1054,"🧩","Competitive fun with a bar on site.",4.7,63,"10:00–23:00",90,"Smart casual",false],
-  [280,"Silver Paw Café","dog","A","Angel",51.5322,-0.1077,"🐩","Dog-friendly seating and a relaxed crowd.",4.3,21,"09:00–22:00",60,"Casual",true],
-  [281,"Sable Paw Café","dog","B","Angel",51.533,-0.1073,"🐩","Dog-friendly seating and a relaxed crowd.",4.9,52,"09:00–22:00",90,"Smart casual",true],
-  [282,"Juniper Paw Café","dog","C","Angel",51.5287,-0.1071,"🐩","Dogs are welcome inside and out, with treats on the house.",4.7,64,"09:00–22:00",120,"Smart casual",false],
-  [283,"Juniper Coffee House","sober","A","Angel",51.5305,-0.1082,"☕","A calm alcohol-free spot with inventive drinks.",4.8,23,"09:00–22:00",60,"Casual",true],
-  [284,"Copper Tea Room","sober","B","Angel",51.5328,-0.1048,"🍵","Great coffee, tea and bakes in a cosy room.",4.3,46,"09:00–22:00",90,"Smart casual",true],
-  [285,"Hidden Zero Bar","sober","C","Angel",51.5345,-0.1056,"🍵","Zero-proof serves and a sociable atmosphere.",4.4,85,"09:00–22:00",120,"Smart casual",false],
-  [286,"Copper Studio","culture","A","Angel",51.5301,-0.1075,"🎭","A creative outing with something new each month.",4.9,22,"10:00–23:00",90,"Casual",true],
-  [287,"Wild Gallery","culture","B","Angel",51.5327,-0.1079,"🎻","An intimate space for art and performance.",4.6,41,"10:00–23:00",120,"Smart casual",true],
-  [288,"Little Gallery","culture","C","Angel",51.534,-0.1066,"🖼️","A creative outing with something new each month.",4.9,67,"10:00–23:00",150,"Smart",false],
-  [289,"Copper Osteria","dining","A","Bloomsbury",51.5227,-0.1209,"🥘","Generous sharing plates and house-made bread.",4.2,21,"12:00–23:00",60,"Casual",true],
-  [290,"Gilded Canteen","dining","B","Bloomsbury",51.5216,-0.1231,"🥘","Seasonal small plates cooked over fire.",4.5,40,"12:00–23:00",90,"Smart casual",true],
-  [291,"Little Kitchen","dining","C","Bloomsbury",51.5242,-0.1215,"🥘","Seasonal small plates cooked over fire.",4.5,64,"12:00–23:00",120,"Smart",false],
-  [292,"Juniper Arms","bars","A","Bloomsbury",51.5226,-0.1237,"🍷","A friendly local with good drinks and plenty of corners to talk.",4.6,21,"12:00–00:00",60,"Casual",true],
-  [293,"Scarlet Arms","bars","B","Bloomsbury",51.5209,-0.1273,"🍺","A friendly local with good drinks and plenty of corners to talk.",4.5,44,"12:00–00:00",90,"Smart casual",true],
-  [294,"Crooked Social","bars","C","Bloomsbury",51.5228,-0.1293,"🍷","A lively spot for a drink before or after dinner.",4.2,65,"12:00–00:00",90,"Smart",false],
-  [295,"Amber Arena","activity","A","Bloomsbury",51.5231,-0.1271,"🎳","Playful games and challenges for two.",4.6,13,"10:00–23:00",60,"Casual",true],
-  [296,"Juniper Club","activity","B","Bloomsbury",51.5225,-0.1206,"🎲","Playful games and challenges for two.",4.8,36,"10:00–23:00",90,"Smart casual",true],
-  [297,"Hidden Arena","activity","C","Bloomsbury",51.5243,-0.1243,"🧩","Competitive fun with a bar on site.",4.3,70,"10:00–23:00",90,"Smart casual",false],
-  [298,"Scarlet Hound House","dog","A","Bloomsbury",51.5218,-0.1247,"🐩","Dogs are welcome inside and out, with treats on the house.",4.9,18,"09:00–22:00",60,"Casual",true],
-  [299,"Amber Paw Café","dog","B","Bloomsbury",51.5231,-0.1304,"🐩","Dog-friendly seating and a relaxed crowd.",4.5,34,"09:00–22:00",90,"Smart casual",true],
-  [300,"Golden Paw Café","dog","C","Bloomsbury",51.5197,-0.1213,"🦮","Dogs are welcome inside and out, with treats on the house.",4.8,58,"09:00–22:00",120,"Smart casual",false],
-  [301,"Wild Tea Room","sober","A","Bloomsbury",51.5238,-0.1283,"🍵","A calm alcohol-free spot with inventive drinks.",4.9,13,"09:00–22:00",60,"Casual",true],
-  [302,"Blue Patisserie","sober","B","Bloomsbury",51.5221,-0.1264,"🧁","Great coffee, tea and bakes in a cosy room.",4.4,51,"09:00–22:00",90,"Smart casual",true],
-  [303,"Copper Pantry","sober","C","Bloomsbury",51.5224,-0.1276,"🧁","A calm alcohol-free spot with inventive drinks.",4.7,65,"09:00–22:00",120,"Smart casual",false],
-  [304,"Velvet Playhouse","culture","A","Bloomsbury",51.5233,-0.1309,"🖼️","A characterful venue for a cultural date.",4.6,15,"10:00–23:00",90,"Casual",true],
-  [305,"Scarlet Hall","culture","B","Bloomsbury",51.5233,-0.1302,"🎭","A characterful venue for a cultural date.",4.3,46,"10:00–23:00",120,"Smart casual",true],
-  [306,"Wild Hall","culture","C","Bloomsbury",51.5221,-0.1213,"🎭","An intimate space for art and performance.",4.5,77,"10:00–23:00",150,"Smart",false],
-  [307,"Juniper Canteen","dining","A","Victoria",51.4964,-0.145,"🍽️","Generous sharing plates and house-made bread.",4.3,13,"12:00–23:00",60,"Casual",true],
-  [308,"Velvet Grill","dining","B","Victoria",51.4948,-0.1444,"🥘","Generous sharing plates and house-made bread.",4.6,30,"12:00–23:00",90,"Smart casual",true],
-  [309,"Marble Kitchen","dining","C","Victoria",51.4961,-0.1496,"🍽️","A relaxed neighbourhood spot with a short, changing menu.",4.6,82,"12:00–23:00",120,"Smart",false],
-  [310,"Scarlet Tavern","bars","A","Victoria",51.4965,-0.1453,"🍷","A friendly local with good drinks and plenty of corners to talk.",4.4,13,"12:00–00:00",60,"Casual",true],
-  [311,"Juniper Cellar","bars","B","Victoria",51.498,-0.1457,"🍷","A lively spot for a drink before or after dinner.",4.7,47,"12:00–00:00",90,"Smart casual",true],
-  [312,"Silver Arms","bars","C","Victoria",51.4956,-0.1383,"🍺","A friendly local with good drinks and plenty of corners to talk.",4.3,78,"12:00–00:00",90,"Smart",false],
-  [313,"Velvet Quest","activity","A","Victoria",51.4945,-0.1442,"🎳","An easygoing activity where beginners fit right in.",4.5,23,"10:00–23:00",60,"Casual",true],
-  [314,"Crooked Games","activity","B","Victoria",51.4976,-0.1461,"🎳","An easygoing activity where beginners fit right in.",4.5,31,"10:00–23:00",90,"Smart casual",true],
-  [315,"Amber Club","activity","C","Victoria",51.4969,-0.1405,"🧩","An easygoing activity where beginners fit right in.",4.6,70,"10:00–23:00",90,"Smart casual",false],
-  [316,"Hidden Dog House","dog","A","Victoria",51.4971,-0.1416,"🐩","Dogs are welcome inside and out, with treats on the house.",4.4,25,"09:00–22:00",60,"Casual",true],
-  [317,"Coral Hound Garden","dog","B","Victoria",51.4938,-0.144,"🐩","Dogs are welcome inside and out, with treats on the house.",4.2,43,"09:00–22:00",90,"Smart casual",true],
-  [318,"Ivy Paw Café","dog","C","Victoria",51.4961,-0.1399,"🐕","Dog-friendly seating and a relaxed crowd.",4.9,69,"09:00–22:00",120,"Smart casual",false],
-  [319,"Marble Tea Room","sober","A","Victoria",51.4972,-0.1458,"🧁","Zero-proof serves and a sociable atmosphere.",4.6,11,"09:00–22:00",60,"Casual",true],
-  [320,"Ivy Zero Bar","sober","B","Victoria",51.496,-0.1477,"☕","Great coffee, tea and bakes in a cosy room.",4.7,31,"09:00–22:00",90,"Smart casual",true],
-  [321,"Ivy Coffee House","sober","C","Victoria",51.4975,-0.144,"☕","A calm alcohol-free spot with inventive drinks.",4.8,71,"09:00–22:00",120,"Smart casual",false],
-  [322,"Hidden Cinema","culture","A","Victoria",51.4969,-0.1461,"🖼️","A characterful venue for a cultural date.",4.7,12,"10:00–23:00",90,"Casual",true],
-  [323,"Copper Hall","culture","B","Victoria",51.4945,-0.1426,"🎭","A creative outing with something new each month.",4.4,34,"10:00–23:00",120,"Smart casual",true],
-  [324,"Sable Cinema","culture","C","Victoria",51.4997,-0.1452,"🎻","A creative outing with something new each month.",4.5,70,"10:00–23:00",150,"Smart",false]
+const PROFILES: Profile[] = [
+  {"photos":["resto","ramen","sushi"],"tags":["Buzzing","Casual","Lively"],"vibe":"Steamy open kitchen, a long shared counter and upbeat music. It's loud in a fun way and great for a relaxed first date.","meters":[4,4,2],"why":"The broth simmers for 18 hours and the noodles are pulled in front of you.","menuTitle":"Menu","menu":[["Tonkotsu ramen","£14"],["Crispy gyoza","£7"],["Chilli oil wontons","£8"],["Yuzu soda","£4"]],"dog":0},
+  {"photos":["resto","mezze","wine"],"tags":["Warm","Sociable","Rustic"],"vibe":"Candlelit tables around an open grill, with low chatter and a mellow playlist.","meters":[3,3,2],"why":"Everything is made for sharing, so you get to try half the menu together.","menuTitle":"Menu","menu":[["Mezze for two","£24"],["Wood-fired flatbread","£6"],["Lamb kofta skewers","£13"],["Baklava","£6"]],"dog":1},
+  {"photos":["resto","pasta","wine"],"tags":["Romantic","Cosy","Neighbourly"],"vibe":"A snug family-run room with check tablecloths, soft Italian records and staff who remember you.","meters":[2,2,2],"why":"Fresh pasta at a fair price, and it feels like a proper date night.","menuTitle":"Menu","menu":[["Tagliatelle ragù","£15"],["Truffle cacio e pepe","£16"],["Burrata salad","£9"],["Tiramisu","£7"]],"dog":1},
+  {"photos":["resto","curry","cocktail"],"tags":["Vibrant","Intimate","Stylish"],"vibe":"Jewel-toned booths, warm spice in the air and a gentle soundtrack. Easy to talk over dinner.","meters":[3,2,2],"why":"The chef's sharing feast takes the guesswork out of ordering.","menuTitle":"Menu","menu":[["Sharing feast for two","£68"],["Butter chicken","£19"],["Paneer tikka","£14"],["Garlic naan","£5"],["Mango lassi","£5"]],"dog":0},
+  {"photos":["resto","moules","wine"],"tags":["Classic","Romantic","Elegant"],"vibe":"Brass fittings, white tablecloths and a pianist in the corner. Polished but never stiff.","meters":[3,3,3],"why":"Ask for a window booth. It's one of the prettiest tables in the area.","menuTitle":"Menu","menu":[["Moules marinière","£24"],["French onion soup","£10"],["Steak frites","£29"],["Crème brûlée","£9"]],"dog":1},
+  {"photos":["speak","sushi","ramen"],"tags":["Moody","Intimate","Hidden"],"vibe":"Low amber light, smoky charcoal grill and quiet lo-fi beats.","meters":[3,3,1],"why":"Counter seats let you watch the chefs work side by side.","menuTitle":"Menu","menu":[["Omakase sushi set","£36"],["Yakitori selection","£16"],["Spicy tuna roll","£12"],["Sake flight","£15"]],"dog":0},
+  {"photos":["resto","steak","whisky"],"tags":["Grand","Sophisticated","Celebratory"],"vibe":"High ceilings, leather booths and live piano. Made for anniversaries.","meters":[3,3,2],"why":"Steaks are aged in-house for 45 days and carved at the table.","menuTitle":"Menu","menu":[["Dry-aged ribeye","£48"],["Chateaubriand for two","£120"],["Beef tartare","£18"],["Sticky toffee pudding","£12"]],"dog":0},
+  {"photos":["resto","fine","champ"],"tags":["Refined","Intimate","Special"],"vibe":"Just twelve tables, hushed conversation and attentive service.","meters":[1,1,2],"why":"A seven-course tasting menu that changes with the season.","menuTitle":"Menu","menu":[["Seven-course tasting","£85"],["Wine pairing","£55"],["Scallop with brown butter","incl."],["Dark chocolate dessert","incl."]],"dog":0},
+  {"photos":["roof","fine","champ"],"tags":["Glamorous","Scenic","Romantic"],"vibe":"Floor-to-ceiling views, sunset cocktails and a soft house soundtrack.","meters":[3,3,3],"why":"Book for golden hour and watch the city lights come on.","menuTitle":"Menu","menu":[["Three-course set","£70"],["Seared sea bass","£34"],["Lobster linguine","£38"],["Signature spritz","£16"]],"dog":0},
+  {"photos":["pub","beer","fire"],"tags":["Cosy","Traditional","Friendly"],"vibe":"Crackling fire, worn armchairs and regulars chatting at the bar.","meters":[2,2,2],"why":"Grab the armchairs by the fire before the evening crowd arrives.","menuTitle":"Drinks","menu":[["Cask ale pint","£6"],["House red","£7"],["Sunday roast","£19"],["Scotch egg","£7"]],"dog":2},
+  {"photos":["fire","beer","pub"],"tags":["Historic","Snug","Characterful"],"vibe":"Centuries-old beams, tucked-away snugs and no loud music.","meters":[2,2,2],"why":"The riverside terrace is lovely on a clear evening.","menuTitle":"Drinks","menu":[["Local lager pint","£6.50"],["Mulled cider","£6"],["Pie of the day","£17"],["Ploughman's","£14"]],"dog":2},
+  {"photos":["pub","beer","dogpub"],"tags":["Laid-back","Social","Upbeat"],"vibe":"A buzzy taproom with a heated courtyard and indie music.","meters":[4,4,4],"why":"Twenty rotating taps and the staff happily pour tasters.","menuTitle":"Drinks","menu":[["Tasting flight","£10"],["Craft IPA pint","£7"],["Loaded fries","£8"],["Smash burger","£13"]],"dog":2},
+  {"photos":["speak","cocktail","whisky"],"tags":["Secretive","Sultry","Intimate"],"vibe":"Hidden behind a bookcase, with velvet seats and slow jazz.","meters":[2,2,1],"why":"Tell the bartender what you like and they'll invent a drink for you.","menuTitle":"Drinks","menu":[["Smoked old fashioned","£16"],["Passionfruit martini","£15"],["Bartender's choice","£17"],["Bar snacks board","£14"]],"dog":0},
+  {"photos":["speak","wine","fire"],"tags":["Relaxed","Romantic","Unfussy"],"vibe":"Candlelit wine bar with vinyl playing and small marble tables.","meters":[2,2,2],"why":"The staff will guide you through a flight matched to your taste.","menuTitle":"Drinks","menu":[["Natural wine flight","£18"],["Glass of orange wine","£10"],["Cheese board","£16"],["Charcuterie","£17"]],"dog":1},
+  {"photos":["darts","cocktail","beer"],"tags":["Lively","Fun","High-energy"],"vibe":"DJs from early evening, a packed dance floor later on and big booths.","meters":[5,5,2],"why":"Perfect when you want the night to keep going.","menuTitle":"Drinks","menu":[["Espresso martini","£14"],["Sharing punch bowl","£32"],["Craft beer","£8"],["Loaded nachos","£12"]],"dog":0},
+  {"photos":["roof","cocktail","champ"],"tags":["Glamorous","Scenic","Sleek"],"vibe":"Panoramic skyline views, plush seating and chilled deep house.","meters":[3,3,2],"why":"One of the best night views in London, drink in hand.","menuTitle":"Drinks","menu":[["Signature cocktail","£20"],["Champagne cocktail","£24"],["Caviar blinis","£38"],["Oysters (6)","£28"]],"dog":0},
+  {"photos":["roof","champ","fine"],"tags":["Opulent","Celebratory","Art deco"],"vibe":"Gold detailing, mirrored walls and a harpist at weekends.","meters":[2,2,3],"why":"A champagne flight with oysters is their signature date order.","menuTitle":"Drinks","menu":[["Champagne flight","£45"],["Glass of vintage","£26"],["Oysters (6)","£27"],["Afternoon fizz for two","£110"]],"dog":0},
+  {"photos":["speak","whisky","fire"],"tags":["Sophisticated","Hushed","Club-like"],"vibe":"A library-style lounge with deep leather chairs and a roaring fire.","meters":[1,1,1],"why":"A guided tasting of rare whiskies you won't find elsewhere.","menuTitle":"Drinks","menu":[["Rare whisky flight","£55"],["Single malt dram","£18"],["Smoked cheese board","£20"],["Cheese pairing","£22"]],"dog":0},
+  {"photos":["arcade","beer","gelato"],"tags":["Retro","Playful","Energetic"],"vibe":"Neon glow, chiptune soundtracks and friendly competition.","meters":[5,5,2],"why":"Settle who pays for dinner with a best-of-three.","menuTitle":"Prices","menu":[["Unlimited play (1 hr)","£15"],["Game tokens (20)","£10"],["Slushie","£5"],["Arcade nachos","£7"]],"dog":0},
+  {"photos":["golf","cocktail","mezze"],"tags":["Playful","Colourful","Quirky"],"vibe":"Themed holes, bright lights and pop music. Lots of laughing.","meters":[4,4,4],"why":"Eighteen holes with surprises, and the loser buys the drinks.","menuTitle":"Prices","menu":[["18 holes","£14"],["9 holes","£10"],["Cocktail","£11"],["Sharing pizza","£15"]],"dog":0},
+  {"photos":["garden","latte","picnic"],"tags":["Peaceful","Romantic","Scenic"],"vibe":"Quiet lantern-lit paths, birdsong by day and a soft glow after dark.","meters":[1,1,3],"why":"A calm, low-pressure way to get to know each other.","menuTitle":"Tickets & treats","menu":[["Garden entry","£10"],["Lantern trail","£14"],["Hot chocolate","£4"],["Pastry","£4"]],"dog":2},
+  {"photos":["escape","cocktail","darts"],"tags":["Thrilling","Immersive","Teamwork"],"vibe":"Detailed film-quality sets and a ticking clock. Just the two of you.","meters":[4,2,1],"why":"Rooms built for two players, so you'll find out how you work as a team.","menuTitle":"Prices","menu":[["60-min room for two","£64"],["Mystery room","£32"],["Heist room","£35"],["Post-game drink","£8"]],"dog":0},
+  {"photos":["darts","cocktail","bowl"],"tags":["Social","Competitive","Upbeat"],"vibe":"Private booths, auto-scoring games and a feel-good playlist.","meters":[4,4,3],"why":"Games are beginner-friendly and drinks come to your booth.","menuTitle":"Prices","menu":[["Darts booth (1 hr)","£30"],["Shuffleboard (1 hr)","£28"],["Cocktail jug","£26"],["Wings platter","£16"]],"dog":0},
+  {"photos":["bowl","beer","cocktail"],"tags":["Retro","Fun","Lively"],"vibe":"Glossy lanes, disco lights and booth service.","meters":[4,4,2],"why":"Reserve a lane and order food without leaving your seat.","menuTitle":"Prices","menu":[["Two games","£24"],["Lane hire (1 hr)","£45"],["Burger & fries","£16"],["Milkshake","£7"]],"dog":0},
+  {"photos":["boat","champ","fine"],"tags":["Romantic","Scenic","Exclusive"],"vibe":"A private boat gliding past the lit-up landmarks with a gentle soundtrack.","meters":[2,1,2],"why":"See Tower Bridge and the London Eye lit up, with the boat to yourselves.","menuTitle":"Packages","menu":[["Private cruise (90 min)","£80"],["Champagne on board","£25"],["Canapé selection","£22"],["Sunset upgrade","£15"]],"dog":1},
+  {"photos":["sim","beer","arcade"],"tags":["Adrenaline","High-tech","Competitive"],"vibe":"Full-motion rigs, engine roar and a pit-lane lounge.","meters":[5,4,2],"why":"Go head to head on famous circuits with a coach to help.","menuTitle":"Prices","menu":[["Grand Prix session","£65"],["Hot lap challenge","£30"],["Coaching add-on","£20"],["Energy mocktail","£8"]],"dog":0},
+  {"photos":["spa","tea","vegan"],"tags":["Serene","Luxurious","Restorative"],"vibe":"Warm pools under a glass roof, soft lighting and near silence.","meters":[1,1,2],"why":"A private couples' suite with no phones allowed.","menuTitle":"Treatments","menu":[["Couples' thermal session","£75"],["30-min massage","£60"],["Herbal tea ritual","incl."],["Spa lunch","£28"]],"dog":0},
+  {"photos":["dogcafe","latte","treats"],"tags":["Wholesome","Friendly","Relaxed"],"vibe":"A sunny café where dogs nap under tables and owners swap stories.","meters":[2,2,5],"why":"Your dog gets their own pup cup when you order.","menuTitle":"Menu","menu":[["Flat white","£4"],["Pup cup","£3"],["Avocado toast","£11"],["Doggy biscuit jar","£5"]],"dog":2},
+  {"photos":["dogpub","beer","treats"],"tags":["Homely","Easygoing","Welcoming"],"vibe":"A leafy pub garden full of happy dogs, blankets and fire pits.","meters":[3,3,4],"why":"Blankets, bowls and treats are waiting at every table.","menuTitle":"Menu","menu":[["Pint of ale","£6"],["Fish & chips","£17"],["Dog sausage","£3"],["Halloumi burger","£15"]],"dog":2},
+  {"photos":["dogpark","picnic","latte"],"tags":["Outdoorsy","Carefree","Fresh"],"vibe":"Open lawns, tree-lined paths and plenty of space to run.","meters":[3,2,5],"why":"The fenced meadow means dogs can safely run off the lead.","menuTitle":"Kiosk & extras","menu":[["Guided dog walk","£12"],["Picnic box","£16"],["Coffee","£4"],["Dog ice cream","£4"]],"dog":2},
+  {"photos":["fire","roast","dogpub"],"tags":["Cosy","Hearty","Welcoming"],"vibe":"A proper gastropub with dogs curled up by the fire.","meters":[2,3,3],"why":"Dogs are welcome in the dining room, not just the bar.","menuTitle":"Menu","menu":[["Sunday roast","£24"],["Steak & ale pie","£21"],["Doggy dinner bowl","£6"],["Sticky toffee pudding","£9"]],"dog":2},
+  {"photos":["dogcafe","brunch","treats"],"tags":["Bright","Cheerful","Casual"],"vibe":"Plants, big windows and a dedicated menu for four-legged guests.","meters":[3,3,5],"why":"You and your dog can order from matching menus.","menuTitle":"Menu","menu":[["Sharing brunch board","£32"],["Shakshuka","£15"],["Chicken & rice dog bowl","£7"],["Barkday cake","£12"]],"dog":2},
+  {"photos":["doglounge","cocktail","dogpark"],"tags":["Playful","Social","Upbeat"],"vibe":"An indoor play space for dogs beside a stylish bar for owners.","meters":[4,4,4],"why":"Your dog makes friends while you have a drink in peace.","menuTitle":"Prices","menu":[["Day pass","£18"],["Play session & lunch","£32"],["Spritz","£11"],["Mezze platter","£16"]],"dog":2},
+  {"photos":["doglounge","champ","fine"],"tags":["Exclusive","Plush","Pampering"],"vibe":"A members-style lounge where staff look after your dog while you dine.","meters":[2,2,3],"why":"On-site dog sitters and a canine tasting menu.","menuTitle":"Menu","menu":[["Three-course dinner","£65"],["Canine tasting menu","£20"],["Dog massage","£30"],["Glass of champagne","£18"]],"dog":2},
+  {"photos":["dogterrace","fine","wine"],"tags":["Leafy","Romantic","Elegant"],"vibe":"A heated garden terrace wrapped in greenery and fairy lights.","meters":[2,2,3],"why":"Fine dining outdoors without leaving the dog at home.","menuTitle":"Menu","menu":[["Chef's set menu","£62"],["Herb-crusted lamb","£36"],["Dog butler service","£15"],["Garden spritz","£14"]],"dog":2},
+  {"photos":["picnic","champ","dogpark"],"tags":["Idyllic","Romantic","Unhurried"],"vibe":"A styled picnic set up by the river, with cushions and room for the dog.","meters":[1,1,5],"why":"Turn up and everything is laid out for you.","menuTitle":"Packages","menu":[["Luxury picnic for two","£130"],["Prosecco upgrade","£25"],["Dog picnic box","£15"],["Grazing board","£30"]],"dog":2},
+  {"photos":["cafe","latte","choc"],"tags":["Chilled","Creative","Bright"],"vibe":"Big windows, the smell of fresh roasting and shelves of board games.","meters":[2,2,5],"why":"Stay as long as you like over coffee and a game.","menuTitle":"Menu","menu":[["Flat white","£4"],["Pour-over","£5"],["Cinnamon bun","£4"],["Toastie","£8"]],"dog":2},
+  {"photos":["cafe","mocktail","mezze"],"tags":["Fresh","Sociable","Uplifting"],"vibe":"All the atmosphere of a cocktail bar with none of the alcohol.","meters":[3,3,3],"why":"Inventive botanical drinks that feel like a real night out.","menuTitle":"Menu","menu":[["Juniper spritz","£8"],["Smoky paloma","£9"],["Mocktail flight","£18"],["Spiced nuts","£5"]],"dog":1},
+  {"photos":["cafe","gelato","choc"],"tags":["Sweet","Playful","Nostalgic"],"vibe":"A cheerful late-night parlour with pastel booths.","meters":[3,3,5],"why":"Try as many flavours as you like before choosing.","menuTitle":"Menu","menu":[["Two scoops","£6"],["Sundae for two","£14"],["Affogato","£6"],["Waffle stack","£9"]],"dog":1},
+  {"photos":["teahouse","tea","hightea"],"tags":["Tranquil","Mindful","Elegant"],"vibe":"Paper lanterns, low tables and the quiet ritual of tea.","meters":[1,1,3],"why":"A guided tasting is a lovely, unhurried way to spend time together.","menuTitle":"Menu","menu":[["Guided tea tasting","£28"],["Matcha ceremony","£22"],["Dim sum selection","£18"],["Mochi trio","£9"]],"dog":0},
+  {"photos":["speak","mocktail","vegan"],"tags":["Stylish","Moody","Grown-up"],"vibe":"A candlelit bar with serious mixology and a soul soundtrack.","meters":[3,3,2],"why":"Seasonal zero-proof cocktails crafted like the real thing.","menuTitle":"Menu","menu":[["Seasonal flight","£24"],["Smoked orchard","£12"],["Garden gimlet","£12"],["Small plates trio","£20"]],"dog":0},
+  {"photos":["teahouse","choc","latte"],"tags":["Indulgent","Cosy","Sweet"],"vibe":"A warm chocolate workshop with the scent of cocoa everywhere.","meters":[2,2,3],"why":"Pair single-origin chocolates with desserts made in front of you.","menuTitle":"Menu","menu":[["Chocolate pairing flight","£30"],["Hot chocolate","£7"],["Fondant","£12"],["Truffle box","£18"]],"dog":0},
+  {"photos":["resto","vegan","mocktail"],"tags":["Calm","Refined","Modern"],"vibe":"Minimalist room, soft light and hushed conversation.","meters":[1,1,3],"why":"A plant-led tasting menu with inventive non-alcoholic pairings.","menuTitle":"Menu","menu":[["Tasting menu","£70"],["Zero-proof pairing","£30"],["Beetroot tartare","incl."],["Wild mushroom course","incl."]],"dog":0},
+  {"photos":["teahouse","hightea","tea"],"tags":["Elegant","Graceful","Romantic"],"vibe":"Evening tea under a glass roof with a live harpist.","meters":[1,2,4],"why":"A rare evening high tea, beautifully presented.","menuTitle":"Menu","menu":[["Evening high tea","£65"],["Reserve tea pairing","£20"],["Patisserie selection","incl."],["Scones & clotted cream","incl."]],"dog":0},
+  {"photos":["spa","tea","teahouse"],"tags":["Restorative","Silent","Luxurious"],"vibe":"Steaming private pools and a guided sound bath for two.","meters":[1,1,1],"why":"Total switch-off time together, away from screens.","menuTitle":"Treatments","menu":[["Private suite (2 hrs)","£85"],["Sound bath","£30"],["Herbal infusion","incl."],["Light supper","£25"]],"dog":0},
+  {"photos":["gallery","latte","paint"],"tags":["Thoughtful","Airy","Inspiring"],"vibe":"Spacious white rooms and quiet conversation around the art.","meters":[1,1,5],"why":"Late openings with fewer crowds, and plenty to talk about.","menuTitle":"Tickets","menu":[["Exhibition entry","£12"],["Late opening","£15"],["Guided tour","£8"],["Gallery café cake","£5"]],"dog":0},
+  {"photos":["cinema","choc","wine"],"tags":["Nostalgic","Cosy","Intimate"],"vibe":"Velvet loveseats, old film posters and a tiny screen.","meters":[1,1,1],"why":"Book a loveseat and have snacks brought to you.","menuTitle":"Tickets","menu":[["Classic screening","£13"],["Loveseat for two","£30"],["Popcorn","£5"],["Ice cream tub","£5"]],"dog":0},
+  {"photos":["books","latte","tea"],"tags":["Bookish","Quiet","Charming"],"vibe":"Floor-to-ceiling shelves, reading nooks and the smell of old books.","meters":[1,1,3],"why":"Pick a book for each other, then stay for the evening reading.","menuTitle":"Events","menu":[["Author talk","£10"],["Poetry night","£12"],["Book swap evening","£8"],["Chai latte","£4"]],"dog":0},
+  {"photos":["pottery","paint","wine"],"tags":["Hands-on","Creative","Relaxed"],"vibe":"A sunny studio, aprons on and clay everywhere. Expect to laugh.","meters":[3,2,4],"why":"You'll each go home with something you made.","menuTitle":"Classes","menu":[["Beginners' wheel class","£40"],["Couples' vase class","£45"],["Glazing","£10"],["Glass of wine","£8"]],"dog":0},
+  {"photos":["jazz","cocktail","whisky"],"tags":["Soulful","Intimate","Atmospheric"],"vibe":"A candlelit brick vault where the band is just a few feet away.","meters":[3,4,1],"why":"World-class musicians in a room that holds only sixty.","menuTitle":"Tickets","menu":[["Live set entry","£25"],["Front table","£40"],["Jazz & supper","£50"],["Old fashioned","£14"]],"dog":0},
+  {"photos":["comedy","beer","cocktail"],"tags":["Hilarious","Lively","Informal"],"vibe":"A snug basement club with quick-fire comics and a buzzing crowd.","meters":[5,5,2],"why":"Front-row tables put you right in the middle of the show.","menuTitle":"Tickets","menu":[["Show ticket","£22"],["Front-row table","£35"],["Comedy & dinner","£48"],["Cocktail","£12"]],"dog":0},
+  {"photos":["theatre","champ","cinema"],"tags":["Spectacular","Grand","Magical"],"vibe":"Gilded balconies, red velvet and that hush before the curtain rises.","meters":[3,3,2],"why":"Premium stalls seats with interval drinks waiting for you.","menuTitle":"Tickets","menu":[["Premium stalls","£85"],["Interval champagne","£16"],["Programme","£8"],["Pre-theatre supper","£35"]],"dog":0},
+  {"photos":["strings","wine","champ"],"tags":["Enchanting","Romantic","Moving"],"vibe":"Hundreds of candles lighting a historic hall as the quartet plays.","meters":[1,2,1],"why":"Film scores and classics performed in a breathtaking setting.","menuTitle":"Tickets","menu":[["Zone A seat","£60"],["Zone B seat","£55"],["Pre-concert drink","£12"],["Meet the musicians","£20"]],"dog":0},
+  {"photos":["paint","gallery","wine"],"tags":["Inspiring","Private","Creative"],"vibe":"A working artist's studio, just for the two of you.","meters":[2,1,4],"why":"Paint each other's portrait with a professional guiding you.","menuTitle":"Classes","menu":[["Private class","£80"],["Portrait session","£90"],["Canvas to take home","incl."],["Wine & nibbles","£15"]],"dog":0}
 ];
-const VENUES: Venue[] = ROWS.map(([id, name, category, tier, area, lat, lng, emoji, blurb, rating, cost, hours, duration, dress, offer]) =>
-  ({ id, name, category, tier, area, lat, lng, emoji, blurb, rating, cost, hours, duration, dress, offer }));
+
+type Row = [number, string, CategoryId, Tier, string, number, number, string, string, number, number, string, number, string, boolean, number];
+const ROWS: Row[] = [
+  [1,"Lantern Noodle Bar","dining","A","Soho",51.5144,-0.138,"🍜","Hand-pulled noodles and shared small plates at a busy counter.",4.8,24,"12:00–23:00",60,"Casual",true,0],
+  [2,"Olive & Ember","dining","A","Soho",51.5147,-0.1398,"🥙","Wood-fired flatbreads and mezze in a candlelit corner spot.",4.3,26,"12:00–23:00",60,"Casual",true,1],
+  [3,"The Corner Trattoria","dining","A","Covent Garden",51.5129,-0.1268,"🍝","Fresh pasta made daily, served family style.",4.3,24,"12:00–23:00",60,"Casual",false,2],
+  [4,"Saffron House","dining","B","Soho",51.5145,-0.1341,"🍛","Modern Indian cooking with a menu built for sharing.",4.8,52,"12:00–23:00",90,"Smart casual",true,3],
+  [5,"Marlowe Brasserie","dining","B","Soho",51.5112,-0.1368,"🥂","Classic French dishes and a long list of wines by the glass.",4.5,44,"12:00–23:00",90,"Smart casual",true,4],
+  [6,"Kumo Izakaya","dining","B","Covent Garden",51.5105,-0.1252,"🍣","Charcoal skewers and sashimi in a low-lit Japanese tavern.",4.3,30,"12:00–23:00",90,"Smart casual",false,5],
+  [7,"The Gilded Oak","dining","C","Soho",51.5127,-0.1327,"🥩","Dry-aged steaks in a grand room with live piano.",4.2,86,"12:00–23:00",120,"Smart",true,6],
+  [8,"Aurelia","dining","C","Soho",51.5143,-0.1334,"🍽️","Seven-course seasonal tasting menu with matched pairings.",4.5,72,"12:00–23:00",120,"Smart",true,7],
+  [9,"Skyline Terrace","dining","C","Covent Garden",51.5118,-0.1247,"🌆","Rooftop dining with views across the city.",4.4,67,"12:00–23:00",120,"Smart",false,8],
+  [10,"The Fox & Fiddle","bars","A","Soho",51.5135,-0.1389,"🍺","Cosy corner pub with a fireplace and cask ales.",4.5,18,"12:00–00:00",60,"Casual",true,9],
+  [11,"The Old Cooper","bars","A","Soho",51.5151,-0.1374,"🍻","Historic riverside pub with low beams and quiet snugs.",4.9,12,"12:00–00:00",60,"Casual",true,10],
+  [12,"Taproom 42","bars","A","Covent Garden",51.511,-0.1237,"🍺","Rotating craft beers and a heated courtyard.",4.4,19,"12:00–00:00",60,"Casual",false,11],
+  [13,"Velvet Hour","bars","B","Soho",51.514,-0.1289,"🍸","Speakeasy cocktail bar hidden behind a bookshop door.",4.3,33,"12:00–00:00",90,"Smart casual",true,12],
+  [14,"Cork & Barrel","bars","B","Soho",51.5116,-0.1314,"🍷","Natural wine bar with cheese boards and jazz on vinyl.",4.9,51,"12:00–00:00",90,"Smart casual",true,13],
+  [15,"The Brass Monkey","bars","B","Covent Garden",51.5125,-0.1209,"🎶","Lively bar with DJs from early evening.",4.8,45,"12:00–00:00",90,"Smart casual",false,14],
+  [16,"Meridian Lounge","bars","C","Soho",51.516,-0.1375,"🌃","High-floor cocktail lounge overlooking the Thames.",4.5,76,"12:00–00:00",90,"Smart",true,15],
+  [17,"The Champagne Parlour","bars","C","Soho",51.5107,-0.1377,"🍾","Champagne flights and oysters in an art deco room.",4.4,60,"12:00–00:00",90,"Smart",true,16],
+  [18,"Smoked Oak Society","bars","C","Covent Garden",51.5132,-0.1235,"🥃","Whisky and rare spirits tastings led by the bar team.",4.5,87,"12:00–00:00",90,"Smart",false,17],
+  [19,"Pixel Arcade","activity","A","Soho",51.5146,-0.1315,"🕹️","Retro arcade games and a two-player high score board.",4.3,11,"10:00–23:00",60,"Casual",true,18],
+  [20,"Riverside Mini Golf","activity","A","Soho",51.5141,-0.1376,"⛳","Eighteen themed holes with a friendly rivalry guaranteed.",4.7,16,"10:00–23:00",60,"Casual",true,19],
+  [21,"Willow Gardens","activity","A","Covent Garden",51.5129,-0.1249,"🌳","Lantern-lit garden paths for an easy stroll.",4.7,14,"10:00–23:00",60,"Casual",false,20],
+  [22,"Lock & Key Rooms","activity","B","Soho",51.5146,-0.1366,"🔐","Themed escape rooms designed for two players.",4.5,36,"10:00–23:00",90,"Smart casual",true,21],
+  [23,"Bullseye Social","activity","B","Soho",51.5135,-0.1269,"🎯","Interactive darts and shuffleboard in private booths.",4.9,48,"10:00–23:00",90,"Smart casual",true,22],
+  [24,"Strike Lanes","activity","B","Covent Garden",51.5154,-0.1247,"🎳","Boutique bowling with booth service.",4.3,42,"10:00–23:00",90,"Smart casual",false,23],
+  [25,"Thames by Night","activity","C","Soho",51.5134,-0.1285,"🚤","Private evening boat cruise along the river.",4.6,59,"10:00–23:00",90,"Smart casual",true,24],
+  [26,"Apex Sim Racing","activity","C","Soho",51.5134,-0.131,"🏎️","Race each other in full-motion driving simulators.",4.4,82,"10:00–23:00",90,"Smart casual",true,25],
+  [27,"Glasshouse Spa","activity","C","Covent Garden",51.5106,-0.1267,"🧖","Couples' thermal spa session with pool and sauna.",4.5,60,"10:00–23:00",90,"Smart casual",false,26],
+  [28,"Paws & Pours","dog","A","Soho",51.5151,-0.1294,"☕","Dog-friendly café with treats at the counter.",4.4,21,"09:00–22:00",60,"Casual",true,27],
+  [29,"The Wagging Tail","dog","A","Soho",51.5153,-0.1363,"🐕","Pub garden with water bowls and blankets for dogs.",4.9,25,"09:00–22:00",60,"Casual",true,28],
+  [30,"Meadow Walk Park","dog","A","Covent Garden",51.5116,-0.1221,"🌿","Wide lawns and a fenced run for off-lead time.",4.5,14,"09:00–22:00",60,"Casual",false,29],
+  [31,"Hound & Hearth","dog","B","Soho",51.515,-0.1345,"🍲","Gastropub that welcomes dogs at every table.",4.6,36,"09:00–22:00",90,"Smart casual",true,30],
+  [32,"Barkside Kitchen","dog","B","Soho",51.5162,-0.1307,"🥘","Relaxed bistro with a dedicated menu for dogs.",4.6,51,"09:00–22:00",90,"Smart casual",true,31],
+  [33,"Canine Social Club","dog","B","Covent Garden",51.5115,-0.1183,"🦴","Indoor play area for dogs and a bar for owners.",4.6,43,"09:00–22:00",90,"Smart casual",false,32],
+  [34,"The Kennel Clubhouse","dog","C","Soho",51.5138,-0.1317,"🐾","Members-style lounge with dog sitters on hand.",4.6,66,"09:00–22:00",120,"Smart casual",true,33],
+  [35,"Fernwood Terrace","dog","C","Soho",51.517,-0.1331,"🌺","Heated garden terrace dining with dog butlers.",4.4,84,"09:00–22:00",120,"Smart casual",true,34],
+  [36,"River Run Picnic","dog","C","Covent Garden",51.5113,-0.1203,"🧺","Catered luxury picnic by the river for you and your dog.",4.6,87,"09:00–22:00",120,"Smart casual",false,35],
+  [37,"Steam & Stone","sober","A","Soho",51.5125,-0.1338,"☕","Speciality coffee roastery with board games on the shelf.",4.4,12,"09:00–22:00",60,"Casual",true,36],
+  [38,"Juniper Zero","sober","A","Soho",51.5178,-0.1348,"🍹","Alcohol-free bar serving botanical mocktails.",4.3,10,"09:00–22:00",60,"Casual",true,37],
+  [39,"Scoop Social","sober","A","Covent Garden",51.5133,-0.1203,"🍨","Small-batch ice cream parlour open late.",4.4,11,"09:00–22:00",60,"Casual",false,38],
+  [40,"Lotus Tea House","sober","B","Soho",51.5155,-0.1319,"🍵","Guided tea tasting in a calm, plant-filled room.",4.6,34,"09:00–22:00",90,"Smart casual",true,39],
+  [41,"Clear Skies","sober","B","Soho",51.5142,-0.1318,"🌿","Zero-proof cocktail bar with a seasonal menu.",4.5,40,"09:00–22:00",90,"Smart casual",true,40],
+  [42,"Cocoa Atelier","sober","B","Covent Garden",51.5103,-0.1253,"🍫","Chocolate and dessert pairing flights.",4.6,34,"09:00–22:00",90,"Smart casual",false,41],
+  [43,"Still Water Table","sober","C","Soho",51.5112,-0.1394,"🥗","Plant-led tasting menu with non-alcoholic pairings.",4.5,69,"09:00–22:00",120,"Smart casual",true,42],
+  [44,"The Orangery Tea","sober","C","Soho",51.5092,-0.1357,"🫖","Evening high tea under a glass roof.",4.2,78,"09:00–22:00",120,"Smart casual",true,43],
+  [45,"Serene Bathhouse","sober","C","Covent Garden",51.5129,-0.1217,"🕯️","Private thermal suite and sound bath for two.",4.4,62,"09:00–22:00",120,"Smart casual",false,44],
+  [46,"Northbank Gallery","culture","A","Soho",51.5135,-0.1319,"🖼️","Contemporary art gallery with late openings.",4.6,11,"10:00–23:00",90,"Casual",true,45],
+  [47,"The Little Picture House","culture","A","Soho",51.5114,-0.1288,"🎬","Independent cinema showing classic films.",4.7,20,"10:00–23:00",90,"Casual",true,46],
+  [48,"Page & Quill","culture","A","Covent Garden",51.5146,-0.1255,"📚","Late-night bookshop with readings and talks.",4.8,23,"10:00–23:00",90,"Casual",false,47],
+  [49,"Clay Together","culture","B","Soho",51.5132,-0.1322,"🏺","Wheel-throwing pottery class for beginners.",4.5,30,"10:00–23:00",120,"Smart casual",true,48],
+  [50,"Basement Jazz Room","culture","B","Soho",51.5119,-0.136,"🎷","Intimate live jazz in a vaulted cellar.",4.6,49,"10:00–23:00",120,"Smart casual",true,49],
+  [51,"Laugh Track","culture","B","Covent Garden",51.5129,-0.1216,"🎤","Stand-up comedy club with front-row tables.",4.3,38,"10:00–23:00",120,"Smart casual",false,50],
+  [52,"Grand Lyric Theatre","culture","C","Soho",51.511,-0.1293,"🎭","West End musical with premium stalls seats.",4.5,81,"10:00–23:00",150,"Smart",true,51],
+  [53,"Candlelight Strings","culture","C","Soho",51.5111,-0.1349,"🎻","Classical concert in a candlelit hall.",4.5,75,"10:00–23:00",150,"Smart",true,52],
+  [54,"Atelier No. 9","culture","C","Covent Garden",51.5139,-0.1192,"🎨","Private painting class with a working artist.",4.2,77,"10:00–23:00",150,"Smart",false,53],
+  [55,"Little Noodle Bar","dining","A","Covent Garden",51.5127,-0.1253,"🍜","Hand-pulled noodles and shared small plates at a busy counter.",4.7,25,"12:00–23:00",60,"Casual",true,0],
+  [56,"Harbour Spice Kitchen","dining","B","Covent Garden",51.5106,-0.1249,"🍛","Modern Indian cooking with a menu built for sharing.",4.8,41,"12:00–23:00",90,"Smart casual",true,3],
+  [57,"Scarlet Steakhouse","dining","C","Covent Garden",51.5145,-0.1204,"🥩","Dry-aged steaks in a grand room with live piano.",4.6,82,"12:00–23:00",120,"Smart",false,6],
+  [58,"Silver Arms","bars","A","Covent Garden",51.5107,-0.1248,"🍺","Cosy corner pub with a fireplace and cask ales.",4.8,20,"12:00–00:00",60,"Casual",true,9],
+  [59,"Golden Cocktail Room","bars","B","Covent Garden",51.5114,-0.1241,"🍸","Speakeasy cocktail bar hidden behind a bookshop door.",4.5,36,"12:00–00:00",90,"Smart casual",true,12],
+  [60,"Amber Sky Lounge","bars","C","Covent Garden",51.5142,-0.126,"🌃","High-floor cocktail lounge overlooking the Thames.",4.4,62,"12:00–00:00",90,"Smart",false,15],
+  [61,"Hidden Arcade","activity","A","Covent Garden",51.5126,-0.1283,"🕹️","Retro arcade games and a two-player high score board.",4.8,12,"10:00–23:00",60,"Casual",true,18],
+  [62,"Wild Escape Rooms","activity","B","Covent Garden",51.5115,-0.1223,"🔐","Themed escape rooms designed for two players.",4.5,36,"10:00–23:00",90,"Smart casual",true,21],
+  [63,"Ivy River Cruises","activity","C","Covent Garden",51.5141,-0.1257,"🚤","Private evening boat cruise along the river.",4.7,80,"10:00–23:00",90,"Smart casual",false,24],
+  [64,"Harbour Paw Café","dog","A","Covent Garden",51.5128,-0.1245,"☕","Dog-friendly café with treats at the counter.",4.2,11,"09:00–22:00",60,"Casual",true,27],
+  [65,"Wild Hound & Hearth","dog","B","Covent Garden",51.5118,-0.1254,"🍲","Gastropub that welcomes dogs at every table.",4.8,30,"09:00–22:00",90,"Smart casual",true,30],
+  [66,"Hidden Kennel Club","dog","C","Covent Garden",51.5132,-0.1247,"🐾","Members-style lounge with dog sitters on hand.",4.7,66,"09:00–22:00",120,"Smart casual",false,33],
+  [67,"Indigo Coffee House","sober","A","Covent Garden",51.5094,-0.1221,"☕","Speciality coffee roastery with board games on the shelf.",4.9,13,"09:00–22:00",60,"Casual",true,36],
+  [68,"Marble Tea House","sober","B","Covent Garden",51.514,-0.1201,"🍵","Guided tea tasting in a calm, plant-filled room.",4.6,41,"09:00–22:00",90,"Smart casual",true,39],
+  [69,"Little Green Table","sober","C","Covent Garden",51.5113,-0.1239,"🥗","Plant-led tasting menu with non-alcoholic pairings.",4.5,63,"09:00–22:00",120,"Smart casual",false,42],
+  [70,"Copper Gallery","culture","A","Covent Garden",51.5101,-0.1229,"🖼️","Contemporary art gallery with late openings.",4.2,17,"10:00–23:00",90,"Casual",true,45],
+  [71,"Wild Pottery","culture","B","Covent Garden",51.5102,-0.1223,"🏺","Wheel-throwing pottery class for beginners.",4.9,46,"10:00–23:00",120,"Smart casual",true,48],
+  [72,"Harbour Theatre","culture","C","Covent Garden",51.5125,-0.1211,"🎭","West End musical with premium stalls seats.",4.8,80,"10:00–23:00",150,"Smart",false,51],
+  [73,"Indigo Trattoria","dining","A","Marylebone",51.5214,-0.1481,"🍝","Fresh pasta made daily, served family style.",4.7,14,"12:00–23:00",60,"Casual",true,2],
+  [74,"Marble Spice Kitchen","dining","B","Marylebone",51.5203,-0.157,"🍛","Modern Indian cooking with a menu built for sharing.",4.8,42,"12:00–23:00",90,"Smart casual",true,3],
+  [75,"Coral Table","dining","C","Marylebone",51.5181,-0.158,"🍽️","Seven-course seasonal tasting menu with matched pairings.",4.8,88,"12:00–23:00",120,"Smart",false,7],
+  [76,"Silver Taproom","bars","A","Marylebone",51.5201,-0.1572,"🍺","Rotating craft beers and a heated courtyard.",4.3,13,"12:00–00:00",60,"Casual",true,11],
+  [77,"Amber Cocktail Room","bars","B","Marylebone",51.5214,-0.1529,"🍸","Speakeasy cocktail bar hidden behind a bookshop door.",4.3,39,"12:00–00:00",90,"Smart casual",true,12],
+  [78,"Coral Champagne Bar","bars","C","Marylebone",51.519,-0.1473,"🍾","Champagne flights and oysters in an art deco room.",4.4,80,"12:00–00:00",90,"Smart",false,16],
+  [79,"Copper Gardens","activity","A","Marylebone",51.5203,-0.1539,"🌳","Lantern-lit garden paths for an easy stroll.",4.5,23,"10:00–23:00",60,"Casual",true,20],
+  [80,"Orchard Escape Rooms","activity","B","Marylebone",51.5188,-0.1511,"🔐","Themed escape rooms designed for two players.",4.8,43,"10:00–23:00",90,"Smart casual",true,21],
+  [81,"Juniper Sim Racing","activity","C","Marylebone",51.521,-0.1517,"🏎️","Race each other in full-motion driving simulators.",4.8,62,"10:00–23:00",90,"Smart casual",false,25],
+  [82,"Orchard Dog Meadow","dog","A","Marylebone",51.5214,-0.1508,"🌿","Wide lawns and a fenced run for off-lead time.",4.7,24,"09:00–22:00",60,"Casual",true,29],
+  [83,"Orchard Hound & Hearth","dog","B","Marylebone",51.5182,-0.157,"🍲","Gastropub that welcomes dogs at every table.",4.7,44,"09:00–22:00",90,"Smart casual",true,30],
+  [84,"Sable Garden Terrace","dog","C","Marylebone",51.5183,-0.1579,"🌺","Heated garden terrace dining with dog butlers.",4.6,63,"09:00–22:00",120,"Smart casual",false,34],
+  [85,"Sable Gelato","sober","A","Marylebone",51.5192,-0.1586,"🍨","Small-batch ice cream parlour open late.",4.4,22,"09:00–22:00",60,"Casual",true,38],
+  [86,"Harbour Tea House","sober","B","Marylebone",51.5227,-0.1516,"🍵","Guided tea tasting in a calm, plant-filled room.",4.9,46,"09:00–22:00",90,"Smart casual",true,39],
+  [87,"Wild Orangery","sober","C","Marylebone",51.5189,-0.1549,"🫖","Evening high tea under a glass roof.",4.6,74,"09:00–22:00",120,"Smart casual",false,43],
+  [88,"Copper Books","culture","A","Marylebone",51.519,-0.154,"📚","Late-night bookshop with readings and talks.",4.9,26,"10:00–23:00",90,"Casual",true,47],
+  [89,"Golden Pottery","culture","B","Marylebone",51.5185,-0.1588,"🏺","Wheel-throwing pottery class for beginners.",4.3,32,"10:00–23:00",120,"Smart casual",true,48],
+  [90,"Velvet Concert Hall","culture","C","Marylebone",51.5205,-0.1495,"🎻","Classical concert in a candlelit hall.",4.5,88,"10:00–23:00",150,"Smart",false,52],
+  [91,"Golden Noodle Bar","dining","A","Fitzrovia",51.5232,-0.1379,"🍜","Hand-pulled noodles and shared small plates at a busy counter.",4.3,23,"12:00–23:00",60,"Casual",true,0],
+  [92,"Orchard Brasserie","dining","B","Fitzrovia",51.5208,-0.1392,"🥂","Classic French dishes and a long list of wines by the glass.",4.5,30,"12:00–23:00",90,"Smart casual",true,4],
+  [93,"Wild Sky Terrace","dining","C","Fitzrovia",51.5233,-0.1341,"🌆","Rooftop dining with views across the city.",4.2,64,"12:00–23:00",120,"Smart",false,8],
+  [94,"Hidden Arms","bars","A","Fitzrovia",51.5238,-0.1369,"🍺","Cosy corner pub with a fireplace and cask ales.",4.4,21,"12:00–00:00",60,"Casual",true,9],
+  [95,"Indigo Wine Cellar","bars","B","Fitzrovia",51.5203,-0.1387,"🍷","Natural wine bar with cheese boards and jazz on vinyl.",4.7,33,"12:00–00:00",90,"Smart casual",true,13],
+  [96,"Sable Whisky Library","bars","C","Fitzrovia",51.519,-0.1408,"🥃","Whisky and rare spirits tastings led by the bar team.",4.7,86,"12:00–00:00",90,"Smart",false,17],
+  [97,"Ivy Arcade","activity","A","Fitzrovia",51.5214,-0.1333,"🕹️","Retro arcade games and a two-player high score board.",4.8,15,"10:00–23:00",60,"Casual",true,18],
+  [98,"Coral Darts Club","activity","B","Fitzrovia",51.5235,-0.1363,"🎯","Interactive darts and shuffleboard in private booths.",4.6,46,"10:00–23:00",90,"Smart casual",true,22],
+  [99,"Amber Spa","activity","C","Fitzrovia",51.5189,-0.135,"🧖","Couples' thermal spa session with pool and sauna.",4.8,65,"10:00–23:00",90,"Smart casual",false,26],
+  [100,"Crooked Paw Café","dog","A","Fitzrovia",51.52,-0.1353,"☕","Dog-friendly café with treats at the counter.",4.4,16,"09:00–22:00",60,"Casual",true,27],
+  [101,"Amber Bark Kitchen","dog","B","Fitzrovia",51.5197,-0.1371,"🥘","Relaxed bistro with a dedicated menu for dogs.",4.3,37,"09:00–22:00",90,"Smart casual",true,31],
+  [102,"Hidden Picnics","dog","C","Fitzrovia",51.5195,-0.1379,"🧺","Catered luxury picnic by the river for you and your dog.",4.3,84,"09:00–22:00",120,"Smart casual",false,35],
+  [103,"Ivy Coffee House","sober","A","Fitzrovia",51.5202,-0.1419,"☕","Speciality coffee roastery with board games on the shelf.",4.3,10,"09:00–22:00",60,"Casual",true,36],
+  [104,"Gilded Sober Bar","sober","B","Fitzrovia",51.5237,-0.1361,"🌿","Zero-proof cocktail bar with a seasonal menu.",4.8,41,"09:00–22:00",90,"Smart casual",true,40],
+  [105,"Gilded Bathhouse","sober","C","Fitzrovia",51.5184,-0.1387,"🕯️","Private thermal suite and sound bath for two.",4.4,79,"09:00–22:00",120,"Smart casual",false,44],
+  [106,"Amber Gallery","culture","A","Fitzrovia",51.5189,-0.1364,"🖼️","Contemporary art gallery with late openings.",4.2,26,"10:00–23:00",90,"Casual",true,45],
+  [107,"Linden Jazz Club","culture","B","Fitzrovia",51.5212,-0.1396,"🎷","Intimate live jazz in a vaulted cellar.",4.3,35,"10:00–23:00",120,"Smart casual",true,49],
+  [108,"Velvet Atelier","culture","C","Fitzrovia",51.5208,-0.1318,"🎨","Private painting class with a working artist.",4.3,59,"10:00–23:00",150,"Smart",false,53],
+  [109,"Hidden Grill","dining","A","Mayfair",51.5104,-0.1427,"🥙","Wood-fired flatbreads and mezze in a candlelit corner spot.",4.7,20,"12:00–23:00",60,"Casual",true,1],
+  [110,"Golden Izakaya","dining","B","Mayfair",51.5115,-0.1496,"🍣","Charcoal skewers and sashimi in a low-lit Japanese tavern.",4.5,49,"12:00–23:00",90,"Smart casual",true,5],
+  [111,"Crooked Steakhouse","dining","C","Mayfair",51.5112,-0.1414,"🥩","Dry-aged steaks in a grand room with live piano.",4.8,63,"12:00–23:00",120,"Smart",false,6],
+  [112,"Ivy Tavern","bars","A","Mayfair",51.5119,-0.1506,"🍻","Historic riverside pub with low beams and quiet snugs.",4.5,16,"12:00–00:00",60,"Casual",true,10],
+  [113,"Harbour Social","bars","B","Mayfair",51.513,-0.1441,"🎶","Lively bar with DJs from early evening.",4.2,32,"12:00–00:00",90,"Smart casual",true,14],
+  [114,"Golden Sky Lounge","bars","C","Mayfair",51.5104,-0.1479,"🌃","High-floor cocktail lounge overlooking the Thames.",4.6,68,"12:00–00:00",90,"Smart",false,15],
+  [115,"Wild Mini Golf","activity","A","Mayfair",51.5121,-0.1463,"⛳","Eighteen themed holes with a friendly rivalry guaranteed.",4.7,15,"10:00–23:00",60,"Casual",true,19],
+  [116,"Golden Lanes","activity","B","Mayfair",51.5123,-0.1441,"🎳","Boutique bowling with booth service.",4.6,41,"10:00–23:00",90,"Smart casual",true,23],
+  [117,"Velvet River Cruises","activity","C","Mayfair",51.5126,-0.1499,"🚤","Private evening boat cruise along the river.",4.2,68,"10:00–23:00",90,"Smart casual",false,24],
+  [118,"Scarlet Hound Inn","dog","A","Mayfair",51.5111,-0.1472,"🐕","Pub garden with water bowls and blankets for dogs.",4.4,11,"09:00–22:00",60,"Casual",true,28],
+  [119,"Indigo Dog Club","dog","B","Mayfair",51.5146,-0.1468,"🦴","Indoor play area for dogs and a bar for owners.",4.4,36,"09:00–22:00",90,"Smart casual",true,32],
+  [120,"Golden Kennel Club","dog","C","Mayfair",51.51,-0.1494,"🐾","Members-style lounge with dog sitters on hand.",4.5,73,"09:00–22:00",120,"Smart casual",false,33],
+  [121,"Amber Zero Bar","sober","A","Mayfair",51.5081,-0.1475,"🍹","Alcohol-free bar serving botanical mocktails.",4.9,10,"09:00–22:00",60,"Casual",true,37],
+  [122,"Gilded Chocolatier","sober","B","Mayfair",51.509,-0.1496,"🍫","Chocolate and dessert pairing flights.",4.4,42,"09:00–22:00",90,"Smart casual",true,41],
+  [123,"Sable Green Table","sober","C","Mayfair",51.5114,-0.144,"🥗","Plant-led tasting menu with non-alcoholic pairings.",4.5,61,"09:00–22:00",120,"Smart casual",false,42],
+  [124,"Wild Cinema","culture","A","Mayfair",51.5145,-0.146,"🎬","Independent cinema showing classic films.",4.6,26,"10:00–23:00",90,"Casual",true,46],
+  [125,"Ivy Comedy Club","culture","B","Mayfair",51.5105,-0.1421,"🎤","Stand-up comedy club with front-row tables.",4.9,50,"10:00–23:00",120,"Smart casual",true,50],
+  [126,"Marble Theatre","culture","C","Mayfair",51.5101,-0.1454,"🎭","West End musical with premium stalls seats.",4.6,82,"10:00–23:00",150,"Smart",false,51],
+  [127,"Juniper Trattoria","dining","A","Shoreditch",51.5269,-0.0844,"🍝","Fresh pasta made daily, served family style.",4.5,15,"12:00–23:00",60,"Casual",true,2],
+  [128,"Orchard Spice Kitchen","dining","B","Shoreditch",51.5238,-0.0839,"🍛","Modern Indian cooking with a menu built for sharing.",4.5,45,"12:00–23:00",90,"Smart casual",true,3],
+  [129,"Ivy Table","dining","C","Shoreditch",51.5264,-0.0807,"🍽️","Seven-course seasonal tasting menu with matched pairings.",4.4,74,"12:00–23:00",120,"Smart",false,7],
+  [130,"Scarlet Taproom","bars","A","Shoreditch",51.5247,-0.0825,"🍺","Rotating craft beers and a heated courtyard.",4.9,19,"12:00–00:00",60,"Casual",true,11],
+  [131,"Copper Cocktail Room","bars","B","Shoreditch",51.5246,-0.0777,"🍸","Speakeasy cocktail bar hidden behind a bookshop door.",4.2,35,"12:00–00:00",90,"Smart casual",true,12],
+  [132,"Ivy Champagne Bar","bars","C","Shoreditch",51.5226,-0.0799,"🍾","Champagne flights and oysters in an art deco room.",4.8,81,"12:00–00:00",90,"Smart",false,16],
+  [133,"Golden Gardens","activity","A","Shoreditch",51.5257,-0.0743,"🌳","Lantern-lit garden paths for an easy stroll.",4.9,12,"10:00–23:00",60,"Casual",true,20],
+  [134,"Indigo Escape Rooms","activity","B","Shoreditch",51.5254,-0.0832,"🔐","Themed escape rooms designed for two players.",4.9,37,"10:00–23:00",90,"Smart casual",true,21],
+  [135,"Sable Sim Racing","activity","C","Shoreditch",51.5264,-0.0758,"🏎️","Race each other in full-motion driving simulators.",4.8,62,"10:00–23:00",90,"Smart casual",false,25],
+  [136,"Indigo Dog Meadow","dog","A","Shoreditch",51.5238,-0.0814,"🌿","Wide lawns and a fenced run for off-lead time.",4.6,24,"09:00–22:00",60,"Casual",true,29],
+  [137,"Gilded Hound & Hearth","dog","B","Shoreditch",51.5253,-0.0796,"🍲","Gastropub that welcomes dogs at every table.",4.6,33,"09:00–22:00",90,"Smart casual",true,30],
+  [138,"Crooked Garden Terrace","dog","C","Shoreditch",51.5255,-0.0841,"🌺","Heated garden terrace dining with dog butlers.",4.5,66,"09:00–22:00",120,"Smart casual",false,34],
+  [139,"Linden Gelato","sober","A","Shoreditch",51.5228,-0.0812,"🍨","Small-batch ice cream parlour open late.",4.7,14,"09:00–22:00",60,"Casual",true,38],
+  [140,"Scarlet Tea House","sober","B","Shoreditch",51.5231,-0.0802,"🍵","Guided tea tasting in a calm, plant-filled room.",4.3,39,"09:00–22:00",90,"Smart casual",true,39],
+  [141,"Sable Orangery","sober","C","Shoreditch",51.5232,-0.0821,"🫖","Evening high tea under a glass roof.",4.4,79,"09:00–22:00",120,"Smart casual",false,43],
+  [142,"Linden Books","culture","A","Shoreditch",51.5233,-0.0807,"📚","Late-night bookshop with readings and talks.",4.4,17,"10:00–23:00",90,"Casual",true,47],
+  [143,"Amber Pottery","culture","B","Shoreditch",51.5238,-0.0765,"🏺","Wheel-throwing pottery class for beginners.",4.7,36,"10:00–23:00",120,"Smart casual",true,48],
+  [144,"Juniper Concert Hall","culture","C","Shoreditch",51.524,-0.0808,"🎻","Classical concert in a candlelit hall.",4.4,58,"10:00–23:00",150,"Smart",false,52],
+  [145,"Harbour Noodle Bar","dining","A","South Bank",51.5048,-0.1118,"🍜","Hand-pulled noodles and shared small plates at a busy counter.",4.4,12,"12:00–23:00",60,"Casual",true,0],
+  [146,"Velvet Brasserie","dining","B","South Bank",51.5037,-0.118,"🥂","Classic French dishes and a long list of wines by the glass.",4.5,45,"12:00–23:00",90,"Smart casual",true,4],
+  [147,"Crooked Sky Terrace","dining","C","South Bank",51.5062,-0.1133,"🌆","Rooftop dining with views across the city.",4.7,84,"12:00–23:00",120,"Smart",false,8],
+  [148,"Little Arms","bars","A","South Bank",51.5025,-0.1129,"🍺","Cosy corner pub with a fireplace and cask ales.",4.8,16,"12:00–00:00",60,"Casual",true,9],
+  [149,"Marble Wine Cellar","bars","B","South Bank",51.5052,-0.1162,"🍷","Natural wine bar with cheese boards and jazz on vinyl.",4.8,41,"12:00–00:00",90,"Smart casual",true,13],
+  [150,"Hidden Whisky Library","bars","C","South Bank",51.5014,-0.1174,"🥃","Whisky and rare spirits tastings led by the bar team.",4.4,75,"12:00–00:00",90,"Smart",false,17],
+  [151,"Velvet Arcade","activity","A","South Bank",51.5053,-0.1167,"🕹️","Retro arcade games and a two-player high score board.",4.3,20,"10:00–23:00",60,"Casual",true,18],
+  [152,"Little Darts Club","activity","B","South Bank",51.5039,-0.1172,"🎯","Interactive darts and shuffleboard in private booths.",4.6,51,"10:00–23:00",90,"Smart casual",true,22],
+  [153,"Marble Spa","activity","C","South Bank",51.5051,-0.112,"🧖","Couples' thermal spa session with pool and sauna.",4.7,60,"10:00–23:00",90,"Smart casual",false,26],
+  [154,"Scarlet Paw Café","dog","A","South Bank",51.5046,-0.1189,"☕","Dog-friendly café with treats at the counter.",4.4,14,"09:00–22:00",60,"Casual",true,27],
+  [155,"Indigo Bark Kitchen","dog","B","South Bank",51.5053,-0.1152,"🥘","Relaxed bistro with a dedicated menu for dogs.",4.7,48,"09:00–22:00",90,"Smart casual",true,31],
+  [156,"Harbour Picnics","dog","C","South Bank",51.5027,-0.109,"🧺","Catered luxury picnic by the river for you and your dog.",4.8,72,"09:00–22:00",120,"Smart casual",false,35],
+  [157,"Sable Coffee House","sober","A","South Bank",51.5029,-0.1131,"☕","Speciality coffee roastery with board games on the shelf.",4.4,22,"09:00–22:00",60,"Casual",true,36],
+  [158,"Sable Sober Bar","sober","B","South Bank",51.5063,-0.114,"🌿","Zero-proof cocktail bar with a seasonal menu.",4.5,41,"09:00–22:00",90,"Smart casual",true,40],
+  [159,"Golden Bathhouse","sober","C","South Bank",51.5029,-0.1184,"🕯️","Private thermal suite and sound bath for two.",4.7,69,"09:00–22:00",120,"Smart casual",false,44],
+  [160,"Golden Gallery","culture","A","South Bank",51.5037,-0.1191,"🖼️","Contemporary art gallery with late openings.",4.6,15,"10:00–23:00",90,"Casual",true,45],
+  [161,"Little Jazz Club","culture","B","South Bank",51.5011,-0.1137,"🎷","Intimate live jazz in a vaulted cellar.",4.4,30,"10:00–23:00",120,"Smart casual",true,49],
+  [162,"Indigo Atelier","culture","C","South Bank",51.5043,-0.1178,"🎨","Private painting class with a working artist.",4.6,88,"10:00–23:00",150,"Smart",false,53],
+  [163,"Copper Grill","dining","A","Borough",51.5004,-0.095,"🥙","Wood-fired flatbreads and mezze in a candlelit corner spot.",4.2,19,"12:00–23:00",60,"Casual",true,1],
+  [164,"Coral Izakaya","dining","B","Borough",51.5035,-0.0907,"🍣","Charcoal skewers and sashimi in a low-lit Japanese tavern.",4.7,40,"12:00–23:00",90,"Smart casual",true,5],
+  [165,"Little Steakhouse","dining","C","Borough",51.5034,-0.0877,"🥩","Dry-aged steaks in a grand room with live piano.",4.3,84,"12:00–23:00",120,"Smart",false,6],
+  [166,"Indigo Tavern","bars","A","Borough",51.5008,-0.0928,"🍻","Historic riverside pub with low beams and quiet snugs.",4.8,20,"12:00–00:00",60,"Casual",true,10],
+  [167,"Marble Social","bars","B","Borough",51.5041,-0.0942,"🎶","Lively bar with DJs from early evening.",4.9,51,"12:00–00:00",90,"Smart casual",true,14],
+  [168,"Hidden Sky Lounge","bars","C","Borough",51.5031,-0.0958,"🌃","High-floor cocktail lounge overlooking the Thames.",4.7,80,"12:00–00:00",90,"Smart",false,15],
+  [169,"Harbour Mini Golf","activity","A","Borough",51.502,-0.0893,"⛳","Eighteen themed holes with a friendly rivalry guaranteed.",4.8,21,"10:00–23:00",60,"Casual",true,19],
+  [170,"Copper Lanes","activity","B","Borough",51.4999,-0.0902,"🎳","Boutique bowling with booth service.",4.8,47,"10:00–23:00",90,"Smart casual",true,23],
+  [171,"Copper River Cruises","activity","C","Borough",51.5026,-0.0966,"🚤","Private evening boat cruise along the river.",4.8,71,"10:00–23:00",90,"Smart casual",false,24],
+  [172,"Ivy Hound Inn","dog","A","Borough",51.5023,-0.09,"🐕","Pub garden with water bowls and blankets for dogs.",4.3,22,"09:00–22:00",60,"Casual",true,28],
+  [173,"Velvet Dog Club","dog","B","Borough",51.5047,-0.0933,"🦴","Indoor play area for dogs and a bar for owners.",4.6,38,"09:00–22:00",90,"Smart casual",true,32],
+  [174,"Juniper Kennel Club","dog","C","Borough",51.5035,-0.0967,"🐾","Members-style lounge with dog sitters on hand.",4.4,62,"09:00–22:00",120,"Smart casual",false,33],
+  [175,"Velvet Zero Bar","sober","A","Borough",51.5014,-0.0879,"🍹","Alcohol-free bar serving botanical mocktails.",4.2,25,"09:00–22:00",60,"Casual",true,37],
+  [176,"Juniper Chocolatier","sober","B","Borough",51.5042,-0.0928,"🍫","Chocolate and dessert pairing flights.",4.5,48,"09:00–22:00",90,"Smart casual",true,41],
+  [177,"Indigo Green Table","sober","C","Borough",51.5017,-0.0948,"🥗","Plant-led tasting menu with non-alcoholic pairings.",4.6,72,"09:00–22:00",120,"Smart casual",false,42],
+  [178,"Velvet Cinema","culture","A","Borough",51.5018,-0.0895,"🎬","Independent cinema showing classic films.",4.8,19,"10:00–23:00",90,"Casual",true,46],
+  [179,"Coral Comedy Club","culture","B","Borough",51.5021,-0.0884,"🎤","Stand-up comedy club with front-row tables.",4.8,45,"10:00–23:00",120,"Smart casual",true,50],
+  [180,"Golden Theatre","culture","C","Borough",51.5021,-0.0896,"🎭","West End musical with premium stalls seats.",4.6,88,"10:00–23:00",150,"Smart",false,51],
+  [181,"Little Trattoria","dining","A","Kensington",51.5042,-0.1952,"🍝","Fresh pasta made daily, served family style.",4.2,14,"12:00–23:00",60,"Casual",true,2],
+  [182,"Golden Spice Kitchen","dining","B","Kensington",51.5035,-0.188,"🍛","Modern Indian cooking with a menu built for sharing.",4.7,31,"12:00–23:00",90,"Smart casual",true,3],
+  [183,"Indigo Table","dining","C","Kensington",51.5019,-0.1888,"🍽️","Seven-course seasonal tasting menu with matched pairings.",4.8,72,"12:00–23:00",120,"Smart",false,7],
+  [184,"Indigo Taproom","bars","A","Kensington",51.5015,-0.1939,"🍺","Rotating craft beers and a heated courtyard.",4.3,15,"12:00–00:00",60,"Casual",true,11],
+  [185,"Silver Cocktail Room","bars","B","Kensington",51.5068,-0.1896,"🍸","Speakeasy cocktail bar hidden behind a bookshop door.",4.8,34,"12:00–00:00",90,"Smart casual",true,12],
+  [186,"Harbour Champagne Bar","bars","C","Kensington",51.5063,-0.1934,"🍾","Champagne flights and oysters in an art deco room.",4.3,82,"12:00–00:00",90,"Smart",false,16],
+  [187,"Velvet Gardens","activity","A","Kensington",51.504,-0.1878,"🌳","Lantern-lit garden paths for an easy stroll.",4.8,14,"10:00–23:00",60,"Casual",true,20],
+  [188,"Little Escape Rooms","activity","B","Kensington",51.5061,-0.1955,"🔐","Themed escape rooms designed for two players.",4.6,45,"10:00–23:00",90,"Smart casual",true,21],
+  [189,"Marble Sim Racing","activity","C","Kensington",51.5055,-0.1888,"🏎️","Race each other in full-motion driving simulators.",4.6,74,"10:00–23:00",90,"Smart casual",false,25],
+  [190,"Scarlet Dog Meadow","dog","A","Kensington",51.5042,-0.1909,"🌿","Wide lawns and a fenced run for off-lead time.",4.3,12,"09:00–22:00",60,"Casual",true,29],
+  [191,"Marble Hound & Hearth","dog","B","Kensington",51.5063,-0.192,"🍲","Gastropub that welcomes dogs at every table.",4.6,35,"09:00–22:00",90,"Smart casual",true,30],
+  [192,"Scarlet Garden Terrace","dog","C","Kensington",51.5058,-0.1943,"🌺","Heated garden terrace dining with dog butlers.",4.6,72,"09:00–22:00",120,"Smart casual",false,34],
+  [193,"Little Gelato","sober","A","Kensington",51.5062,-0.1959,"🍨","Small-batch ice cream parlour open late.",4.3,22,"09:00–22:00",60,"Casual",true,38],
+  [194,"Gilded Tea House","sober","B","Kensington",51.5034,-0.1937,"🍵","Guided tea tasting in a calm, plant-filled room.",4.5,52,"09:00–22:00",90,"Smart casual",true,39],
+  [195,"Orchard Orangery","sober","C","Kensington",51.5064,-0.1927,"🫖","Evening high tea under a glass roof.",4.5,58,"09:00–22:00",120,"Smart casual",false,43],
+  [196,"Amber Books","culture","A","Kensington",51.5033,-0.1915,"📚","Late-night bookshop with readings and talks.",4.6,19,"10:00–23:00",90,"Casual",true,47],
+  [197,"Silver Pottery","culture","B","Kensington",51.5016,-0.1929,"🏺","Wheel-throwing pottery class for beginners.",4.3,36,"10:00–23:00",120,"Smart casual",true,48],
+  [198,"Amber Concert Hall","culture","C","Kensington",51.5047,-0.1942,"🎻","Classical concert in a candlelit hall.",4.4,66,"10:00–23:00",150,"Smart",false,52],
+  [199,"Linden Noodle Bar","dining","A","Notting Hill",51.5135,-0.2042,"🍜","Hand-pulled noodles and shared small plates at a busy counter.",4.5,22,"12:00–23:00",60,"Casual",true,0],
+  [200,"Little Brasserie","dining","B","Notting Hill",51.5146,-0.1966,"🥂","Classic French dishes and a long list of wines by the glass.",4.3,50,"12:00–23:00",90,"Smart casual",true,4],
+  [201,"Velvet Sky Terrace","dining","C","Notting Hill",51.5148,-0.1987,"🌆","Rooftop dining with views across the city.",4.8,76,"12:00–23:00",120,"Smart",false,8],
+  [202,"Gilded Arms","bars","A","Notting Hill",51.5142,-0.1997,"🍺","Cosy corner pub with a fireplace and cask ales.",4.3,23,"12:00–00:00",60,"Casual",true,9],
+  [203,"Little Wine Cellar","bars","B","Notting Hill",51.5157,-0.2028,"🍷","Natural wine bar with cheese boards and jazz on vinyl.",4.8,34,"12:00–00:00",90,"Smart casual",true,13],
+  [204,"Amber Whisky Library","bars","C","Notting Hill",51.5098,-0.1995,"🥃","Whisky and rare spirits tastings led by the bar team.",4.5,68,"12:00–00:00",90,"Smart",false,17],
+  [205,"Harbour Arcade","activity","A","Notting Hill",51.5132,-0.1969,"🕹️","Retro arcade games and a two-player high score board.",4.7,17,"10:00–23:00",60,"Casual",true,18],
+  [206,"Harbour Darts Club","activity","B","Notting Hill",51.5127,-0.2024,"🎯","Interactive darts and shuffleboard in private booths.",4.3,39,"10:00–23:00",90,"Smart casual",true,22],
+  [207,"Gilded Spa","activity","C","Notting Hill",51.5125,-0.202,"🧖","Couples' thermal spa session with pool and sauna.",4.4,67,"10:00–23:00",90,"Smart casual",false,26],
+  [208,"Gilded Paw Café","dog","A","Notting Hill",51.5122,-0.2015,"☕","Dog-friendly café with treats at the counter.",4.7,19,"09:00–22:00",60,"Casual",true,27],
+  [209,"Coral Bark Kitchen","dog","B","Notting Hill",51.5156,-0.1996,"🥘","Relaxed bistro with a dedicated menu for dogs.",4.6,48,"09:00–22:00",90,"Smart casual",true,31],
+  [210,"Amber Picnics","dog","C","Notting Hill",51.5128,-0.1963,"🧺","Catered luxury picnic by the river for you and your dog.",4.7,84,"09:00–22:00",120,"Smart casual",false,35],
+  [211,"Amber Coffee House","sober","A","Notting Hill",51.5127,-0.2012,"☕","Speciality coffee roastery with board games on the shelf.",4.7,12,"09:00–22:00",60,"Casual",true,36],
+  [212,"Hidden Sober Bar","sober","B","Notting Hill",51.5155,-0.1999,"🌿","Zero-proof cocktail bar with a seasonal menu.",4.7,40,"09:00–22:00",90,"Smart casual",true,40],
+  [213,"Little Bathhouse","sober","C","Notting Hill",51.5122,-0.1974,"🕯️","Private thermal suite and sound bath for two.",4.5,61,"09:00–22:00",120,"Smart casual",false,44],
+  [214,"Marble Gallery","culture","A","Notting Hill",51.5128,-0.1982,"🖼️","Contemporary art gallery with late openings.",4.8,12,"10:00–23:00",90,"Casual",true,45],
+  [215,"Coral Jazz Club","culture","B","Notting Hill",51.5124,-0.1983,"🎷","Intimate live jazz in a vaulted cellar.",4.7,40,"10:00–23:00",120,"Smart casual",true,49],
+  [216,"Harbour Atelier","culture","C","Notting Hill",51.5158,-0.1965,"🎨","Private painting class with a working artist.",4.2,79,"10:00–23:00",150,"Smart",false,53],
+  [217,"Crooked Grill","dining","A","Chelsea",51.4925,-0.1618,"🥙","Wood-fired flatbreads and mezze in a candlelit corner spot.",4.8,15,"12:00–23:00",60,"Casual",true,1],
+  [218,"Harbour Izakaya","dining","B","Chelsea",51.4897,-0.1635,"🍣","Charcoal skewers and sashimi in a low-lit Japanese tavern.",4.2,35,"12:00–23:00",90,"Smart casual",true,5],
+  [219,"Hidden Steakhouse","dining","C","Chelsea",51.4926,-0.1636,"🥩","Dry-aged steaks in a grand room with live piano.",4.7,70,"12:00–23:00",120,"Smart",false,6],
+  [220,"Harbour Tavern","bars","A","Chelsea",51.4883,-0.1663,"🍻","Historic riverside pub with low beams and quiet snugs.",4.2,16,"12:00–00:00",60,"Casual",true,10],
+  [221,"Ivy Social","bars","B","Chelsea",51.4902,-0.1638,"🎶","Lively bar with DJs from early evening.",4.5,48,"12:00–00:00",90,"Smart casual",true,14],
+  [222,"Velvet Sky Lounge","bars","C","Chelsea",51.491,-0.1629,"🌃","High-floor cocktail lounge overlooking the Thames.",4.4,87,"12:00–00:00",90,"Smart",false,15],
+  [223,"Silver Mini Golf","activity","A","Chelsea",51.491,-0.1573,"⛳","Eighteen themed holes with a friendly rivalry guaranteed.",4.7,14,"10:00–23:00",60,"Casual",true,19],
+  [224,"Orchard Lanes","activity","B","Chelsea",51.4887,-0.1648,"🎳","Boutique bowling with booth service.",4.5,49,"10:00–23:00",90,"Smart casual",true,23],
+  [225,"Linden River Cruises","activity","C","Chelsea",51.487,-0.1618,"🚤","Private evening boat cruise along the river.",4.5,72,"10:00–23:00",90,"Smart casual",false,24],
+  [226,"Gilded Hound Inn","dog","A","Chelsea",51.4886,-0.1671,"🐕","Pub garden with water bowls and blankets for dogs.",4.6,26,"09:00–22:00",60,"Casual",true,28],
+  [227,"Sable Dog Club","dog","B","Chelsea",51.4914,-0.1671,"🦴","Indoor play area for dogs and a bar for owners.",4.4,31,"09:00–22:00",90,"Smart casual",true,32],
+  [228,"Scarlet Kennel Club","dog","C","Chelsea",51.4866,-0.1629,"🐾","Members-style lounge with dog sitters on hand.",4.7,77,"09:00–22:00",120,"Smart casual",false,33],
+  [229,"Silver Zero Bar","sober","A","Chelsea",51.4883,-0.162,"🍹","Alcohol-free bar serving botanical mocktails.",4.6,12,"09:00–22:00",60,"Casual",true,37],
+  [230,"Indigo Chocolatier","sober","B","Chelsea",51.4915,-0.1596,"🍫","Chocolate and dessert pairing flights.",4.6,42,"09:00–22:00",90,"Smart casual",true,41],
+  [231,"Juniper Green Table","sober","C","Chelsea",51.4902,-0.1637,"🥗","Plant-led tasting menu with non-alcoholic pairings.",4.8,75,"09:00–22:00",120,"Smart casual",false,42],
+  [232,"Scarlet Cinema","culture","A","Chelsea",51.487,-0.1652,"🎬","Independent cinema showing classic films.",4.8,21,"10:00–23:00",90,"Casual",true,46],
+  [233,"Linden Comedy Club","culture","B","Chelsea",51.4887,-0.1612,"🎤","Stand-up comedy club with front-row tables.",4.7,48,"10:00–23:00",120,"Smart casual",true,50],
+  [234,"Gilded Theatre","culture","C","Chelsea",51.4894,-0.1607,"🎭","West End musical with premium stalls seats.",4.8,61,"10:00–23:00",150,"Smart",false,51],
+  [235,"Coral Trattoria","dining","A","Clerkenwell",51.522,-0.108,"🍝","Fresh pasta made daily, served family style.",4.4,19,"12:00–23:00",60,"Casual",true,2],
+  [236,"Copper Spice Kitchen","dining","B","Clerkenwell",51.5238,-0.1057,"🍛","Modern Indian cooking with a menu built for sharing.",4.8,46,"12:00–23:00",90,"Smart casual",true,3],
+  [237,"Golden Table","dining","C","Clerkenwell",51.5252,-0.1021,"🍽️","Seven-course seasonal tasting menu with matched pairings.",4.4,67,"12:00–23:00",120,"Smart",false,7],
+  [238,"Copper Taproom","bars","A","Clerkenwell",51.5235,-0.1076,"🍺","Rotating craft beers and a heated courtyard.",4.4,14,"12:00–00:00",60,"Casual",true,11],
+  [239,"Orchard Cocktail Room","bars","B","Clerkenwell",51.5221,-0.1034,"🍸","Speakeasy cocktail bar hidden behind a bookshop door.",4.8,52,"12:00–00:00",90,"Smart casual",true,12],
+  [240,"Juniper Champagne Bar","bars","C","Clerkenwell",51.5261,-0.1032,"🍾","Champagne flights and oysters in an art deco room.",4.4,73,"12:00–00:00",90,"Smart",false,16],
+  [241,"Coral Gardens","activity","A","Clerkenwell",51.5255,-0.1037,"🌳","Lantern-lit garden paths for an easy stroll.",4.3,11,"10:00–23:00",60,"Casual",true,20],
+  [242,"Gilded Escape Rooms","activity","B","Clerkenwell",51.526,-0.1068,"🔐","Themed escape rooms designed for two players.",4.9,38,"10:00–23:00",90,"Smart casual",true,21],
+  [243,"Ivy Sim Racing","activity","C","Clerkenwell",51.5219,-0.1054,"🏎️","Race each other in full-motion driving simulators.",4.7,88,"10:00–23:00",90,"Smart casual",false,25],
+  [244,"Marble Dog Meadow","dog","A","Clerkenwell",51.5236,-0.1067,"🌿","Wide lawns and a fenced run for off-lead time.",4.8,13,"09:00–22:00",60,"Casual",true,29],
+  [245,"Amber Hound & Hearth","dog","B","Clerkenwell",51.5259,-0.1056,"🍲","Gastropub that welcomes dogs at every table.",4.6,39,"09:00–22:00",90,"Smart casual",true,30],
+  [246,"Wild Garden Terrace","dog","C","Clerkenwell",51.525,-0.1081,"🌺","Heated garden terrace dining with dog butlers.",4.8,76,"09:00–22:00",120,"Smart casual",false,34],
+  [247,"Indigo Gelato","sober","A","Clerkenwell",51.5225,-0.0995,"🍨","Small-batch ice cream parlour open late.",4.3,17,"09:00–22:00",60,"Casual",true,38],
+  [248,"Wild Tea House","sober","B","Clerkenwell",51.525,-0.102,"🍵","Guided tea tasting in a calm, plant-filled room.",4.5,32,"09:00–22:00",90,"Smart casual",true,39],
+  [249,"Marble Orangery","sober","C","Clerkenwell",51.5225,-0.1037,"🫖","Evening high tea under a glass roof.",4.8,58,"09:00–22:00",120,"Smart casual",false,43],
+  [250,"Harbour Books","culture","A","Clerkenwell",51.5218,-0.1082,"📚","Late-night bookshop with readings and talks.",4.5,12,"10:00–23:00",90,"Casual",true,47],
+  [251,"Velvet Pottery","culture","B","Clerkenwell",51.526,-0.1061,"🏺","Wheel-throwing pottery class for beginners.",4.4,38,"10:00–23:00",120,"Smart casual",true,48],
+  [252,"Coral Concert Hall","culture","C","Clerkenwell",51.5236,-0.1001,"🎻","Classical concert in a candlelit hall.",4.3,86,"10:00–23:00",150,"Smart",false,52],
+  [253,"Juniper Noodle Bar","dining","A","King's Cross",51.5306,-0.1281,"🍜","Hand-pulled noodles and shared small plates at a busy counter.",4.6,10,"12:00–23:00",60,"Casual",true,0],
+  [254,"Juniper Brasserie","dining","B","King's Cross",51.5352,-0.1223,"🥂","Classic French dishes and a long list of wines by the glass.",4.7,41,"12:00–23:00",90,"Smart casual",true,4],
+  [255,"Silver Sky Terrace","dining","C","King's Cross",51.5304,-0.1267,"🌆","Rooftop dining with views across the city.",4.6,74,"12:00–23:00",120,"Smart",false,8],
+  [256,"Sable Arms","bars","A","King's Cross",51.5307,-0.1241,"🍺","Cosy corner pub with a fireplace and cask ales.",4.6,15,"12:00–00:00",60,"Casual",true,9],
+  [257,"Gilded Wine Cellar","bars","B","King's Cross",51.5321,-0.1258,"🍷","Natural wine bar with cheese boards and jazz on vinyl.",4.5,38,"12:00–00:00",90,"Smart casual",true,13],
+  [258,"Indigo Whisky Library","bars","C","King's Cross",51.5354,-0.1242,"🥃","Whisky and rare spirits tastings led by the bar team.",4.8,77,"12:00–00:00",90,"Smart",false,17],
+  [259,"Orchard Arcade","activity","A","King's Cross",51.5343,-0.1242,"🕹️","Retro arcade games and a two-player high score board.",4.9,11,"10:00–23:00",60,"Casual",true,18],
+  [260,"Linden Darts Club","activity","B","King's Cross",51.5341,-0.1292,"🎯","Interactive darts and shuffleboard in private booths.",4.4,49,"10:00–23:00",90,"Smart casual",true,22],
+  [261,"Copper Spa","activity","C","King's Cross",51.531,-0.128,"🧖","Couples' thermal spa session with pool and sauna.",4.6,81,"10:00–23:00",90,"Smart casual",false,26],
+  [262,"Wild Paw Café","dog","A","King's Cross",51.5324,-0.1232,"☕","Dog-friendly café with treats at the counter.",4.3,15,"09:00–22:00",60,"Casual",true,27],
+  [263,"Linden Bark Kitchen","dog","B","King's Cross",51.5311,-0.1266,"🥘","Relaxed bistro with a dedicated menu for dogs.",4.7,49,"09:00–22:00",90,"Smart casual",true,31],
+  [264,"Juniper Picnics","dog","C","King's Cross",51.5338,-0.1245,"🧺","Catered luxury picnic by the river for you and your dog.",4.4,77,"09:00–22:00",120,"Smart casual",false,35],
+  [265,"Wild Coffee House","sober","A","King's Cross",51.5308,-0.1237,"☕","Speciality coffee roastery with board games on the shelf.",4.7,26,"09:00–22:00",60,"Casual",true,36],
+  [266,"Velvet Sober Bar","sober","B","King's Cross",51.534,-0.1257,"🌿","Zero-proof cocktail bar with a seasonal menu.",4.5,51,"09:00–22:00",90,"Smart casual",true,40],
+  [267,"Harbour Bathhouse","sober","C","King's Cross",51.5321,-0.1237,"🕯️","Private thermal suite and sound bath for two.",4.5,69,"09:00–22:00",120,"Smart casual",false,44],
+  [268,"Juniper Gallery","culture","A","King's Cross",51.5352,-0.1206,"🖼️","Contemporary art gallery with late openings.",4.6,14,"10:00–23:00",90,"Casual",true,45],
+  [269,"Hidden Jazz Club","culture","B","King's Cross",51.5307,-0.1241,"🎷","Intimate live jazz in a vaulted cellar.",4.9,30,"10:00–23:00",120,"Smart casual",true,49],
+  [270,"Ivy Atelier","culture","C","King's Cross",51.5323,-0.1226,"🎨","Private painting class with a working artist.",4.5,67,"10:00–23:00",150,"Smart",false,53],
+  [271,"Orchard Grill","dining","A","Angel",51.5324,-0.1074,"🥙","Wood-fired flatbreads and mezze in a candlelit corner spot.",4.2,17,"12:00–23:00",60,"Casual",true,1],
+  [272,"Scarlet Izakaya","dining","B","Angel",51.5344,-0.1061,"🍣","Charcoal skewers and sashimi in a low-lit Japanese tavern.",4.4,44,"12:00–23:00",90,"Smart casual",true,5],
+  [273,"Indigo Steakhouse","dining","C","Angel",51.5333,-0.1078,"🥩","Dry-aged steaks in a grand room with live piano.",4.9,77,"12:00–23:00",120,"Smart",false,6],
+  [274,"Amber Tavern","bars","A","Angel",51.5325,-0.103,"🍻","Historic riverside pub with low beams and quiet snugs.",4.7,11,"12:00–00:00",60,"Casual",true,10],
+  [275,"Silver Social","bars","B","Angel",51.5306,-0.1111,"🎶","Lively bar with DJs from early evening.",4.8,35,"12:00–00:00",90,"Smart casual",true,14],
+  [276,"Marble Sky Lounge","bars","C","Angel",51.5292,-0.1023,"🌃","High-floor cocktail lounge overlooking the Thames.",4.3,70,"12:00–00:00",90,"Smart",false,15],
+  [277,"Juniper Mini Golf","activity","A","Angel",51.5337,-0.1054,"⛳","Eighteen themed holes with a friendly rivalry guaranteed.",4.3,15,"10:00–23:00",60,"Casual",true,19],
+  [278,"Amber Lanes","activity","B","Angel",51.5335,-0.1093,"🎳","Boutique bowling with booth service.",4.7,45,"10:00–23:00",90,"Smart casual",true,23],
+  [279,"Marble River Cruises","activity","C","Angel",51.5322,-0.1102,"🚤","Private evening boat cruise along the river.",4.3,73,"10:00–23:00",90,"Smart casual",false,24],
+  [280,"Amber Hound Inn","dog","A","Angel",51.5315,-0.1091,"🐕","Pub garden with water bowls and blankets for dogs.",4.2,18,"09:00–22:00",60,"Casual",true,28],
+  [281,"Crooked Dog Club","dog","B","Angel",51.5312,-0.102,"🦴","Indoor play area for dogs and a bar for owners.",4.6,38,"09:00–22:00",90,"Smart casual",true,32],
+  [282,"Sable Kennel Club","dog","C","Angel",51.5342,-0.1104,"🐾","Members-style lounge with dog sitters on hand.",4.7,66,"09:00–22:00",120,"Smart casual",false,33],
+  [283,"Gilded Zero Bar","sober","A","Angel",51.5329,-0.1072,"🍹","Alcohol-free bar serving botanical mocktails.",4.9,21,"09:00–22:00",60,"Casual",true,37],
+  [284,"Hidden Chocolatier","sober","B","Angel",51.5291,-0.1055,"🍫","Chocolate and dessert pairing flights.",4.8,30,"09:00–22:00",90,"Smart casual",true,41],
+  [285,"Silver Green Table","sober","C","Angel",51.5302,-0.1042,"🥗","Plant-led tasting menu with non-alcoholic pairings.",4.8,70,"09:00–22:00",120,"Smart casual",false,42],
+  [286,"Silver Cinema","culture","A","Angel",51.5354,-0.1062,"🎬","Independent cinema showing classic films.",4.7,19,"10:00–23:00",90,"Casual",true,46],
+  [287,"Golden Comedy Club","culture","B","Angel",51.5306,-0.1088,"🎤","Stand-up comedy club with front-row tables.",4.3,46,"10:00–23:00",120,"Smart casual",true,50],
+  [288,"Hidden Theatre","culture","C","Angel",51.5323,-0.1034,"🎭","West End musical with premium stalls seats.",4.5,75,"10:00–23:00",150,"Smart",false,51],
+  [289,"Hidden Trattoria","dining","A","Bloomsbury",51.5222,-0.1288,"🍝","Fresh pasta made daily, served family style.",4.4,24,"12:00–23:00",60,"Casual",true,2],
+  [290,"Hidden Spice Kitchen","dining","B","Bloomsbury",51.5203,-0.1212,"🍛","Modern Indian cooking with a menu built for sharing.",4.6,44,"12:00–23:00",90,"Smart casual",true,3],
+  [291,"Hidden Table","dining","C","Bloomsbury",51.5247,-0.1291,"🍽️","Seven-course seasonal tasting menu with matched pairings.",4.4,67,"12:00–23:00",120,"Smart",false,7],
+  [292,"Crooked Taproom","bars","A","Bloomsbury",51.5236,-0.1262,"🍺","Rotating craft beers and a heated courtyard.",4.2,10,"12:00–00:00",60,"Casual",true,11],
+  [293,"Linden Cocktail Room","bars","B","Bloomsbury",51.5227,-0.1201,"🍸","Speakeasy cocktail bar hidden behind a bookshop door.",4.7,51,"12:00–00:00",90,"Smart casual",true,12],
+  [294,"Little Champagne Bar","bars","C","Bloomsbury",51.5218,-0.1231,"🍾","Champagne flights and oysters in an art deco room.",4.7,79,"12:00–00:00",90,"Smart",false,16],
+  [295,"Gilded Gardens","activity","A","Bloomsbury",51.5216,-0.1198,"🌳","Lantern-lit garden paths for an easy stroll.",4.4,18,"10:00–23:00",60,"Casual",true,20],
+  [296,"Ivy Escape Rooms","activity","B","Bloomsbury",51.524,-0.1224,"🔐","Themed escape rooms designed for two players.",4.5,40,"10:00–23:00",90,"Smart casual",true,21],
+  [297,"Scarlet Sim Racing","activity","C","Bloomsbury",51.5225,-0.1275,"🏎️","Race each other in full-motion driving simulators.",4.3,70,"10:00–23:00",90,"Smart casual",false,25],
+  [298,"Amber Dog Meadow","dog","A","Bloomsbury",51.5227,-0.1269,"🌿","Wide lawns and a fenced run for off-lead time.",4.7,17,"09:00–22:00",60,"Casual",true,29],
+  [299,"Sable Hound & Hearth","dog","B","Bloomsbury",51.5235,-0.1226,"🍲","Gastropub that welcomes dogs at every table.",4.5,34,"09:00–22:00",90,"Smart casual",true,30],
+  [300,"Orchard Garden Terrace","dog","C","Bloomsbury",51.5211,-0.129,"🌺","Heated garden terrace dining with dog butlers.",4.6,80,"09:00–22:00",120,"Smart casual",false,34],
+  [301,"Copper Gelato","sober","A","Bloomsbury",51.5219,-0.1236,"🍨","Small-batch ice cream parlour open late.",4.8,22,"09:00–22:00",60,"Casual",true,38],
+  [302,"Juniper Tea House","sober","B","Bloomsbury",51.5248,-0.1288,"🍵","Guided tea tasting in a calm, plant-filled room.",4.4,40,"09:00–22:00",90,"Smart casual",true,39],
+  [303,"Little Orangery","sober","C","Bloomsbury",51.5228,-0.1222,"🫖","Evening high tea under a glass roof.",4.8,76,"09:00–22:00",120,"Smart casual",false,43],
+  [304,"Scarlet Books","culture","A","Bloomsbury",51.5253,-0.1253,"📚","Late-night bookshop with readings and talks.",4.3,25,"10:00–23:00",90,"Casual",true,47],
+  [305,"Harbour Pottery","culture","B","Bloomsbury",51.5254,-0.128,"🏺","Wheel-throwing pottery class for beginners.",4.2,52,"10:00–23:00",120,"Smart casual",true,48],
+  [306,"Little Concert Hall","culture","C","Bloomsbury",51.5206,-0.1279,"🎻","Classical concert in a candlelit hall.",4.5,71,"10:00–23:00",150,"Smart",false,52],
+  [307,"Wild Noodle Bar","dining","A","Victoria",51.4969,-0.1409,"🍜","Hand-pulled noodles and shared small plates at a busy counter.",4.5,22,"12:00–23:00",60,"Casual",true,0],
+  [308,"Hidden Brasserie","dining","B","Victoria",51.4946,-0.145,"🥂","Classic French dishes and a long list of wines by the glass.",4.5,45,"12:00–23:00",90,"Smart casual",true,4],
+  [309,"Copper Sky Terrace","dining","C","Victoria",51.4971,-0.1428,"🌆","Rooftop dining with views across the city.",4.4,79,"12:00–23:00",120,"Smart",false,8],
+  [310,"Indigo Arms","bars","A","Victoria",51.4967,-0.1439,"🍺","Cosy corner pub with a fireplace and cask ales.",4.6,22,"12:00–00:00",60,"Casual",true,9],
+  [311,"Copper Wine Cellar","bars","B","Victoria",51.4982,-0.1438,"🍷","Natural wine bar with cheese boards and jazz on vinyl.",4.7,47,"12:00–00:00",90,"Smart casual",true,13],
+  [312,"Little Whisky Library","bars","C","Victoria",51.4943,-0.1468,"🥃","Whisky and rare spirits tastings led by the bar team.",4.8,83,"12:00–00:00",90,"Smart",false,17],
+  [313,"Silver Arcade","activity","A","Victoria",51.497,-0.1441,"🕹️","Retro arcade games and a two-player high score board.",4.2,16,"10:00–23:00",60,"Casual",true,18],
+  [314,"Golden Darts Club","activity","B","Victoria",51.4926,-0.1463,"🎯","Interactive darts and shuffleboard in private booths.",4.8,35,"10:00–23:00",90,"Smart casual",true,22],
+  [315,"Silver Spa","activity","C","Victoria",51.4945,-0.1466,"🧖","Couples' thermal spa session with pool and sauna.",4.6,69,"10:00–23:00",90,"Smart casual",false,26],
+  [316,"Ivy Paw Café","dog","A","Victoria",51.4989,-0.1451,"☕","Dog-friendly café with treats at the counter.",4.6,17,"09:00–22:00",60,"Casual",true,27],
+  [317,"Crooked Bark Kitchen","dog","B","Victoria",51.4971,-0.1449,"🥘","Relaxed bistro with a dedicated menu for dogs.",4.6,34,"09:00–22:00",90,"Smart casual",true,31],
+  [318,"Little Picnics","dog","C","Victoria",51.4958,-0.1388,"🧺","Catered luxury picnic by the river for you and your dog.",4.8,67,"09:00–22:00",120,"Smart casual",false,35],
+  [319,"Gilded Coffee House","sober","A","Victoria",51.4941,-0.1419,"☕","Speciality coffee roastery with board games on the shelf.",4.7,11,"09:00–22:00",60,"Casual",true,36],
+  [320,"Harbour Sober Bar","sober","B","Victoria",51.4935,-0.1404,"🌿","Zero-proof cocktail bar with a seasonal menu.",4.2,38,"09:00–22:00",90,"Smart casual",true,40],
+  [321,"Sable Bathhouse","sober","C","Victoria",51.4932,-0.1443,"🕯️","Private thermal suite and sound bath for two.",4.4,78,"09:00–22:00",120,"Smart casual",false,44],
+  [322,"Wild Gallery","culture","A","Victoria",51.4981,-0.147,"🖼️","Contemporary art gallery with late openings.",4.3,16,"10:00–23:00",90,"Casual",true,45],
+  [323,"Ivy Jazz Club","culture","B","Victoria",51.4951,-0.1451,"🎷","Intimate live jazz in a vaulted cellar.",4.7,38,"10:00–23:00",120,"Smart casual",true,49],
+  [324,"Hidden Atelier","culture","C","Victoria",51.4985,-0.1427,"🎨","Private painting class with a working artist.",4.4,78,"10:00–23:00",150,"Smart",false,53]
+];
+const VENUES: Venue[] = ROWS.map(([id, name, category, tier, area, lat, lng, emoji, blurb, rating, cost, hours, duration, dress, offer, profile]) =>
+  ({ id, name, category, tier, area, lat, lng, emoji, blurb, rating, cost, hours, duration, dress, offer, profile }));
 
 const INITIAL_SELECTION = [10, 4, 14];
 const INITIAL_FAVOURITES = [1, 5, 8, 13, 16, 22, 31, 40, 47, 50];
@@ -816,6 +886,171 @@ function MockQr({ seed }: { seed: number }) {
 }
 
 /* ------------------------------------------------------------------ */
+/* Venue details                                                       */
+/* ------------------------------------------------------------------ */
+
+const DOG_INFO = [
+  { short: 'No dogs', title: 'No dogs allowed', text: 'Only assistance dogs are welcome here.' },
+  { short: 'Dogs outside', title: 'Dogs welcome outside', text: 'Well-behaved dogs can join you at outdoor tables. Water bowls available.' },
+  { short: 'Dog friendly', title: 'Dog friendly', text: 'Dogs are welcome inside and out, with water bowls and treats on hand.' },
+];
+const METERS: [string, string, string][] = [['Energy', 'Chilled', 'Buzzing'], ['Noise', 'Quiet', 'Lively'], ['Lighting', 'Low-lit', 'Bright']];
+const priceText = (p: string) => (p === 'incl.' ? 'Included' : p);
+const reviewCount = (v: Venue) => 120 + ((v.id * 137) % 1400);
+
+function photoCaptions(v: Venue): [string, string][] {
+  const p = PROFILES[v.profile];
+  const food = v.category === 'dining' || v.category === 'sober' || v.category === 'dog';
+  const second = v.category === 'bars' ? 'Drinks' : food ? 'Food & drink' : 'The experience';
+  return [[p.photos[0], 'The venue'], [p.photos[1], second], [p.photos[2], 'The vibe']];
+}
+
+function Photo({ id, alt }: { id: string; alt: string }) {
+  return <img className="cpd-photo" src={PHOTOS[id]} alt={alt} loading="lazy" draggable={false} />;
+}
+
+function DogBadge({ level }: { level: number }) {
+  return <span className={`cpd-dog cpd-dog-${level}`}><span aria-hidden="true">🐾</span> {DOG_INFO[level].short}</span>;
+}
+
+function VibeTags({ v, max = 3 }: { v: Venue; max?: number }) {
+  return <div className="cpd-vibes">{PROFILES[v.profile].tags.slice(0, max).map((t) => <span key={t}>{t}</span>)}</div>;
+}
+
+function TopBar({ title, onBack, children }: { title: string; onBack: () => void; children?: ReactNode }) {
+  return (
+    <div className="cpd-topbar">
+      <button type="button" className="cpd-backbtn" onClick={onBack}><Icon name="back" size={18} /> Back</button>
+      <span className="cpd-topbar-title">{title}</span>
+      <div className="cpd-topbar-right">{children}</div>
+    </div>
+  );
+}
+
+function SaveButtons({ fav, wish, onFav, onWish }: { fav: boolean; wish: boolean; onFav: () => void; onWish: () => void }) {
+  return (
+    <div className="cpd-save">
+      <button type="button" aria-pressed={fav} aria-label="Favourite" className={fav ? 'is-on' : ''} onClick={onFav}><Icon name="heart" filled={fav} /></button>
+      <button type="button" aria-pressed={wish} aria-label="Wishlist" className={wish ? 'is-on' : ''} onClick={onWish}><Icon name="bookmark" filled={wish} /></button>
+    </div>
+  );
+}
+
+function VenueDetail({ v, from, mode, inPlan, actionLabel, onAction, onBack, save }: {
+  v: Venue; from: LatLng; mode: TravelMode; inPlan: boolean; actionLabel: string;
+  onAction: () => void; onBack: () => void; save: ReactNode;
+}) {
+  const p = PROFILES[v.profile];
+  const c = catOf(v.category);
+  const shots = photoCaptions(v);
+  const [shot, setShot] = useState(0);
+  const [fullMenu, setFullMenu] = useState(false);
+  const track = useRef<HTMLDivElement>(null);
+  const goShot = (i: number) => {
+    const el = track.current;
+    if (el) el.scrollTo({ left: i * el.clientWidth, behavior: 'smooth' });
+  };
+  const jump = (id: string) => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  const dog = DOG_INFO[p.dog];
+
+  return (
+    <div className="cpd cpd-detail" style={{ '--tint': c.tint, '--ink': c.ink } as CSSProperties}>
+      <TopBar title={v.name} onBack={onBack}>{save}</TopBar>
+
+      <div className="cpd-gallery">
+        <div className="cpd-track" ref={track}
+          onScroll={(e) => setShot(Math.round(e.currentTarget.scrollLeft / e.currentTarget.clientWidth))}>
+          {shots.map(([id, cap]) => (
+            <figure key={cap}><Photo id={id} alt={`${cap} at ${v.name}`} /><figcaption>{cap}</figcaption></figure>
+          ))}
+        </div>
+        {shot > 0 && <button type="button" className="cpd-arrow cpd-prev" aria-label="Previous photo" onClick={() => goShot(shot - 1)}>‹</button>}
+        {shot < shots.length - 1 && <button type="button" className="cpd-arrow cpd-next" aria-label="Next photo" onClick={() => goShot(shot + 1)}>›</button>}
+      </div>
+      <div className="cpd-thumbs">
+        {shots.map(([id, cap], i) => (
+          <button key={cap} type="button" className={i === shot ? 'is-on' : ''} onClick={() => goShot(i)}>
+            <Photo id={id} alt="" /><span>{cap}</span>
+          </button>
+        ))}
+      </div>
+
+      <div className="cpd-body">
+        <h1>{v.name}</h1>
+        <p className="cpd-muted">{c.short} · {v.area}</p>
+        <Facts v={v} mode={mode} from={from} />
+        <p className="cpd-muted cpd-reviews">{reviewCount(v).toLocaleString('en-GB')} reviews</p>
+
+        <div className="cpd-glance">
+          <button type="button" onClick={() => jump('cpd-sec-vibe')}><span>✨</span><small>Vibe</small><strong>{p.tags[0]}</strong></button>
+          <button type="button" onClick={() => jump('cpd-sec-menu')}><span>📋</span><small>{p.menuTitle}</small><strong>See prices</strong></button>
+          <button type="button" className={`cpd-dog-${p.dog}`} onClick={() => jump('cpd-sec-dog')}><span>🐾</span><small>Dogs</small><strong>{['Not allowed', 'Outside only', 'Welcome'][p.dog]}</strong></button>
+        </div>
+
+        <div className="cpd-why">
+          <strong>Why you'll love it</strong>
+          <p>{p.why}</p>
+        </div>
+        <p className="cpd-blurb">{v.blurb}</p>
+
+        <section id="cpd-sec-vibe" className="cpd-sec">
+          <h2>The vibe</h2>
+          <VibeTags v={v} />
+          <p className="cpd-blurb">{p.vibe}</p>
+          {METERS.map(([label, lo, hi], i) => (
+            <div key={label} className="cpd-meter">
+              <span className="cpd-meter-label">{label}</span>
+              <small>{lo}</small>
+              <div className="cpd-meter-bar">{[1, 2, 3, 4, 5].map((n) => <i key={n} className={n <= p.meters[i] ? 'is-on' : ''} />)}</div>
+              <small>{hi}</small>
+            </div>
+          ))}
+        </section>
+
+        <section id="cpd-sec-menu" className="cpd-sec">
+          <h2>{p.menuTitle}</h2>
+          <div className="cpd-musttry">
+            <Photo id={p.photos[1]} alt={p.menu[0][0]} />
+            <div><small>Most popular</small><strong>{p.menu[0][0]}</strong><span>{priceText(p.menu[0][1])}</span></div>
+          </div>
+          <ul className="cpd-menu">
+            {p.menu.slice(1, fullMenu ? undefined : 3).map(([item, price]) => (
+              <li key={item}><span>{item}</span><strong>{priceText(price)}</strong></li>
+            ))}
+          </ul>
+          {p.menu.length > 3 && (
+            <button type="button" className="cpd-link" onClick={() => setFullMenu(!fullMenu)}>{fullMenu ? 'Show less' : 'See full list'}</button>
+          )}
+        </section>
+
+        <section id="cpd-sec-dog" className="cpd-sec">
+          <h2>Bringing a dog?</h2>
+          <div className={`cpd-dogbox cpd-dog-${p.dog}`}>
+            {p.dog === 2 ? <Photo id={v.category === 'dog' ? p.photos[0] : 'treats'} alt="Dog at the venue" /> : <span className="cpd-dogbox-icon">🐾</span>}
+            <div><strong>{dog.title}</strong><p>{dog.text}</p></div>
+          </div>
+        </section>
+
+        <section className="cpd-sec">
+          <h2>Good to know</h2>
+          <dl className="cpd-meta">
+            <div><dt><Icon name="clock" size={13} /> Opening hours</dt><dd>{v.hours}</dd></div>
+            <div><dt><Icon name="timer" size={13} /> Time needed</dt><dd>{durationText(v.duration)}</dd></div>
+            <div><dt><Icon name="shirt" size={13} /> Dress code</dt><dd>{v.dress}</dd></div>
+            <div><dt><Icon name="tag" size={13} /> Typical spend</dt><dd>~£{v.cost} per person</dd></div>
+          </dl>
+          {v.offer && <p className="cpd-detail-offer">10% off with the Date Night Special when you book through your plan.</p>}
+        </section>
+      </div>
+
+      <div className="cpd-sticky">
+        <button type="button" className={inPlan ? 'cpd-secondary' : 'cpd-review'} onClick={onAction}>{actionLabel}</button>
+      </div>
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------------ */
 /* Confirmed plan                                                      */
 /* ------------------------------------------------------------------ */
 
@@ -834,8 +1069,8 @@ function Leg({ from, to, mode, prefix }: { from: LatLng; to: LatLng; mode: Trave
   );
 }
 
-function PlanReady({ start, stops, date, time, mode, onEdit }: {
-  start: Start; stops: Venue[]; date: string; time: TimeOfDay; mode: TravelMode; onEdit: () => void;
+function PlanReady({ start, stops, date, time, mode, onEdit, onOpen }: {
+  onOpen: (id: number) => void; start: Start; stops: Venue[]; date: string; time: TimeOfDay; mode: TravelMode; onEdit: () => void;
 }) {
   const [openQr, setOpenQr] = useState<number | null>(null);
   let t = START_TIMES[time];
@@ -851,6 +1086,7 @@ function PlanReady({ start, stops, date, time, mode, onEdit }: {
 
   return (
     <div className="cpd">
+      <TopBar title="Your date plan" onBack={onEdit} />
       <LondonMap start={start} stops={stops} height={220} />
       <header className="cpd-ready">
         <h1>Date Plan Ready! 🎉</h1>
@@ -867,9 +1103,15 @@ function PlanReady({ start, stops, date, time, mode, onEdit }: {
         {schedule.map(({ v, start, end, next }, i) => (
           <div key={v.id}>
             <article className="cpd-stop">
-              <span className="cpd-stop-badge">Stop {i + 1}</span>
-              <h2>{v.name}</h2>
-              <p className="cpd-muted">{v.area} · {catOf(v.category).short}</p>
+              <button type="button" className="cpd-stop-open" onClick={() => onOpen(v.id)}>
+                <Photo id={PROFILES[v.profile].photos[0]} alt={v.name} />
+                <span className="cpd-grow">
+                  <span className="cpd-stop-badge">Stop {i + 1}</span>
+                  <strong className="cpd-stop-name">{v.name}</strong>
+                  <span className="cpd-muted">{v.area} · {catOf(v.category).short}</span>
+                  <span className="cpd-link">View details ›</span>
+                </span>
+              </button>
               <dl className="cpd-meta">
                 <div><dt><Icon name="clock" size={13} /> Time</dt><dd>{clock(start)}–{clock(end)}</dd></div>
                 <div><dt><Icon name="timer" size={13} /> Duration</dt><dd>{durationText(v.duration)}</dd></div>
@@ -906,7 +1148,11 @@ function PlanReady({ start, stops, date, time, mode, onEdit }: {
 /* Planner                                                             */
 /* ------------------------------------------------------------------ */
 
-export default function CouplePlanDate() {
+// Pass onBack to control where the back button goes from the main planner screen.
+export default function CouplePlanDate({ onBack }: { onBack?: () => void } = {}) {
+  const [detailId, setDetailId] = useState<number | null>(null);
+  const [toast, setToast] = useState('');
+  const scrollBack = useRef(0);
   const [start, setStart] = useState<Start>(DEFAULT_START);
   const [limit, setLimit] = useState(8);
   const [date, setDate] = useState('2027-01-01');
@@ -965,13 +1211,40 @@ export default function CouplePlanDate() {
     setCategory(null); setTier(null); setSaved(null);
   };
   const goTo = (done: boolean) => { setConfirmed(done); setSwapId(null); window.scrollTo(0, 0); };
-  const pickOnMap = (v: Venue) => {
-    if (selected.includes(v.id)) { setOpen(true); setInspect(v.id); }
-    else document.getElementById(`cpd-venue-${v.id}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  const openDetail = (id: number) => { scrollBack.current = window.scrollY; setDetailId(id); window.scrollTo(0, 0); };
+  const closeDetail = () => {
+    setDetailId(null);
+    requestAnimationFrame(() => window.scrollTo(0, scrollBack.current));
   };
+  const pickOnMap = (v: Venue) => openDetail(v.id);
+  const closeList = () => { setCategory(null); setSaved(null); setSwapId(null); };
+  const goBack = () => {
+    if (saved || category) { closeList(); window.scrollTo(0, 0); }
+    else if (onBack) onBack();
+    else if (window.history.length > 1) window.history.back();
+    else { setToast('This goes back to the previous page in your app.'); setTimeout(() => setToast(''), 2500); }
+  };
+  const saveFor = (id: number) => (
+    <SaveButtons fav={favourites.includes(id)} wish={wishlist.includes(id)}
+      onFav={() => setFavourites(flip(favourites, id))} onWish={() => setWishlist(flip(wishlist, id))} />
+  );
+
+  const detail = VENUES.find((v) => v.id === detailId);
+  if (detail) {
+    const inPlan = selected.includes(detail.id);
+    return (
+      <VenueDetail key={detail.id} v={detail} from={start} mode={mode} inPlan={inPlan} save={saveFor(detail.id)} onBack={closeDetail}
+        actionLabel={inPlan ? (confirmed ? 'Back to your plan' : 'Remove from plan') : swapId !== null ? 'Swap in this venue' : '+ Add to plan'}
+        onAction={() => {
+          if (!inPlan) add(detail.id);
+          else if (!confirmed) remove(detail.id);
+          closeDetail();
+        }} />
+    );
+  }
 
   if (confirmed && stops.length > 0) {
-    return <PlanReady start={start} stops={stops} date={date} time={time} mode={mode} onEdit={() => goTo(false)} />;
+    return <PlanReady start={start} stops={stops} date={date} time={time} mode={mode} onEdit={() => goTo(false)} onOpen={openDetail} />;
   }
 
   const swapping = stops.find((s) => s.id === swapId);
@@ -979,6 +1252,8 @@ export default function CouplePlanDate() {
 
   return (
     <div className="cpd">
+      <TopBar title="Plan a date" onBack={goBack} />
+      {toast && <div className="cpd-toast" role="status">{toast}</div>}
       <LondonMap start={start} stops={stops} nearby={shown} radius={radiusMetres(maxMins, mode)}
         onPick={pickOnMap} onMoveStart={(p) => { setStart(p); setLimit(8); }} />
 
@@ -1060,6 +1335,7 @@ export default function CouplePlanDate() {
                     <div className="cpd-inspect-actions">
                       <button type="button" disabled={i === 0} onClick={() => move(i, -1)}>↑ Earlier</button>
                       <button type="button" disabled={i === stops.length - 1} onClick={() => move(i, 1)}>↓ Later</button>
+                      <button type="button" onClick={() => openDetail(v.id)}>Details</button>
                       <button type="button" onClick={() => { setSwapId(v.id); setSaved(null); setCategory(v.category); }}>Swap</button>
                     </div>
                   </div>
@@ -1125,39 +1401,36 @@ export default function CouplePlanDate() {
           <section>
             <div className="cpd-list-head">
               <h2>{saved === 'fav' ? 'Favourites' : saved === 'wish' ? 'Wishlist' : catOf(category as CategoryId).label}</h2>
-              <button type="button" className="cpd-chip" onClick={() => { setCategory(null); setSaved(null); setSwapId(null); }}>
-                <Icon name="back" size={13} /> Back
-              </button>
+              <button type="button" className="cpd-chip" onClick={closeList}>All categories</button>
             </div>
             {shown.map((v) => {
               const c = catOf(v.category);
-              const fav = favourites.includes(v.id);
-              const wish = wishlist.includes(v.id);
+              const p = PROFILES[v.profile];
               return (
-                <article key={v.id} id={`cpd-venue-${v.id}`} className="cpd-venue" style={{ '--tint': c.tint, '--ink': c.ink } as CSSProperties}>
+                <article key={v.id} className="cpd-venue" style={{ '--tint': c.tint, '--ink': c.ink } as CSSProperties}>
                   <div className="cpd-venue-art">
-                    <span aria-hidden="true">{v.emoji}</span>
+                    <button type="button" className="cpd-collage" aria-label={`View ${v.name}`} onClick={() => openDetail(v.id)}>
+                      {p.photos.map((id) => <Photo key={id} id={id} alt="" />)}
+                    </button>
                     {v.offer && <em>10% off date night</em>}
-                    <div className="cpd-save">
-                      <button type="button" aria-pressed={fav} aria-label="Favourite" className={fav ? 'is-on' : ''}
-                        onClick={() => setFavourites(flip(favourites, v.id))}><Icon name="heart" filled={fav} /></button>
-                      <button type="button" aria-pressed={wish} aria-label="Wishlist" className={wish ? 'is-on' : ''}
-                        onClick={() => setWishlist(flip(wishlist, v.id))}><Icon name="bookmark" filled={wish} /></button>
-                    </div>
+                    {saveFor(v.id)}
                   </div>
                   <div className="cpd-venue-body">
-                    <h3>{v.name}</h3>
-                    <p className="cpd-muted">{v.area}{saved ? ` · ${c.short}` : ''}</p>
-                    <Facts v={v} mode={mode} from={start} />
-                    <p className="cpd-blurb">{v.blurb}</p>
-                    <div className="cpd-tags">
-                      <span className="cpd-open">Open {v.hours}</span>
-                      <span>{durationText(v.duration)}</span>
-                      <span>{v.dress}</span>
+                    <div className="cpd-venue-open" role="button" tabIndex={0} onClick={() => openDetail(v.id)}
+                      onKeyDown={(e) => { if (e.key === 'Enter') openDetail(v.id); }}>
+                      <h3>{v.name}</h3>
+                      <p className="cpd-muted">{v.area}{saved ? ` · ${c.short}` : ''}</p>
+                      <Facts v={v} mode={mode} from={start} />
+                      <div className="cpd-cardtags"><VibeTags v={v} max={2} /><DogBadge level={p.dog} /></div>
+                      <p className="cpd-blurb">{p.why}</p>
+                      <p className="cpd-try"><span>Popular:</span> {p.menu[0][0]} · {priceText(p.menu[0][1])}</p>
                     </div>
-                    <button type="button" className="cpd-add" onClick={() => add(v.id)}>
-                      {swapping ? 'Swap in this venue' : '+ Add to plan'}
-                    </button>
+                    <div className="cpd-card-actions">
+                      <button type="button" className="cpd-more-info" onClick={() => openDetail(v.id)}>Menu & info</button>
+                      <button type="button" className="cpd-add" onClick={() => add(v.id)}>
+                        {swapping ? 'Swap in' : '+ Add to plan'}
+                      </button>
+                    </div>
                   </div>
                 </article>
               );
