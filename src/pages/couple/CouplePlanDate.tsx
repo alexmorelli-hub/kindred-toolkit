@@ -1,7 +1,8 @@
 import { memo, useEffect, useMemo, useRef, useState } from 'react';
 import type { CSSProperties, PointerEvent, ReactNode } from 'react';
 import './CouplePlanDate.css';
-import { PHOTOS } from './venuePhotos';
+import { PHOTOS } from '../../data/VenuePhotos';
+import { WORLD } from '../../data/WorldShapes';
 
 /* ------------------------------------------------------------------ */
 /* Types                                                               */
